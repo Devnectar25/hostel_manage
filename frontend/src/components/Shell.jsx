@@ -2,10 +2,11 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Building2, ChevronDown, LogOut, Menu as MenuIcon, Moon, Siren, Sun, SunMoon, UserRound, X } from 'lucide-react';
+import { Bell, Building2, ChevronDown, LogOut, Menu as MenuIcon, Moon, Siren, Smartphone, Sun, SunMoon, UserRound, X } from 'lucide-react';
 import { api, fileUrl, useAct, useApi } from '../lib/api.js';
 import { addDays, ago, date, today } from '../lib/format.js';
 import { navFor, sectionOf } from '../lib/nav.js';
+import { haptic, isNative, notifyNew, openSetup, useBackClose } from '../lib/native.js';
 import { theme, useSession } from '../lib/session.jsx';
 import { QuickFind } from './QuickFind.jsx';
 import { SideNav } from './SideNav.jsx';
@@ -16,7 +17,9 @@ export function Brand({ vendor, small }) {
 }
 
 export function NotificationBell({ onNavigate }) {
-  const { data } = useApi('/notifications', { refetchInterval: 30_000 }); const navigate = useNavigate();
+  // The app keeps checking while in the background, so new ones can show as Android notifications.
+  const { data } = useApi('/notifications', { refetchInterval: 30_000, refetchIntervalInBackground: isNative() }); const navigate = useNavigate();
+  useEffect(() => { notifyNew(data?.rows); }, [data]);
   const read = useAct((ids) => api.post('/notifications/read', ids ? { ids } : {}), { quiet: true });
   const unread = data?.unread ?? 0;
   return (
@@ -40,6 +43,7 @@ export function AccountMenu({ to = '/account' }) {
       <div className="px-3 pt-1.5 pb-2.5"><p className="font-semibold">{me.user.name}</p><p className="text-sm text-soft">{me.role || (me.portal === 'platform' ? 'Platform owner' : me.portal === 'parent' ? 'Parent' : 'Resident')}</p></div>
       <div className="mx-1 mb-1 grid grid-cols-3 gap-0.5 rounded-lg bg-sunken p-1" role="group" aria-label="Appearance">{[['system', SunMoon, 'Auto'], ['light', Sun, 'Light'], ['dark', Moon, 'Dark']].map(([t, Icon, name]) => <button key={t} type="button" aria-pressed={mode === t} title={name} onClick={(e) => { e.stopPropagation(); pick(t); }} className={cx('flex items-center justify-center gap-1.5 rounded-md py-1.5 text-sm', mode === t ? 'bg-surface font-medium shadow-sm' : 'text-soft')}><Icon className="size-4" aria-hidden />{name}</button>)}</div>
       <MenuItem as={Link} to={to} icon={UserRound}>Account and security</MenuItem>
+      {isNative() && <MenuItem icon={Smartphone} onClick={openSetup}>App permissions</MenuItem>}
       <MenuItem icon={LogOut} onClick={signOut}>Sign out</MenuItem>
     </Menu>
   );
@@ -50,7 +54,7 @@ function FacilityPicker() {
   if (me.facilities.length < 2) return me.facilities[0] ? <span className="hidden truncate text-sm text-soft sm:block">{me.facilities[0].name}</span> : null;
   const current = me.facilities.find((x) => String(x.id) === facilityId);
   return (
-    <Menu label="Choose facility" align="left" button={(p) => <button type="button" {...p} className="flex h-10 max-w-[40vw] items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[15px] font-medium hover:bg-sunken sm:max-w-72"><Building2 className="size-4 shrink-0 text-soft" aria-hidden /><span className="truncate">{current?.name ?? 'All facilities'}</span><ChevronDown className="size-4 shrink-0 text-faint" aria-hidden /></button>}>
+    <Menu label="Choose facility" align="left" className="min-w-0" button={(p) => <button type="button" {...p} className="flex h-10 max-w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[15px] font-medium hover:bg-sunken sm:max-w-72"><Building2 className="size-4 shrink-0 text-soft" aria-hidden /><span className="truncate">{current?.name ?? 'All facilities'}</span><ChevronDown className="size-4 shrink-0 text-faint" aria-hidden /></button>}>
       <MenuItem active={!current} onClick={() => setFacility('')}>All facilities</MenuItem>
       {me.facilities.map((x) => <MenuItem key={x.id} active={x === current} onClick={() => setFacility(x.id)}>{x.name}</MenuItem>)}
     </Menu>
@@ -77,22 +81,39 @@ function SubscriptionBanner() {
   return <p role="status" className={cx('px-4 py-2 lg:px-8', over ? 'bg-bad-wash text-bad' : 'bg-warn-wash text-warn')}>{over ? `The subscription ended on ${date(until)}. You can read and export records, but not change them until it is renewed.` : `The subscription ends on ${date(until)}. Renew it to keep making changes.`}</p>;
 }
 
+/** Sections that earn a place in the phone tab bar, most used first. The rest are in the menu. */
+const TAB_ORDER = ['Gate', 'Residents', 'Complaints', 'Billing', 'Attendance', 'Food', 'Laundry', 'Occupancy'];
+/** Phone tab bar for staff: Home, up to three of their sections, and the full menu. */
+function TabBar({ nav, section, onMenu }) {
+  const items = nav.flatMap((g) => g.items);
+  const tabs = [items.find((i) => i.label === 'Home'), ...TAB_ORDER.map((l) => items.find((i) => i.label === l)).filter(Boolean).slice(0, 3)].filter(Boolean);
+  const cell = 'flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium';
+  const pill = (on) => cx('grid h-8 w-14 place-items-center rounded-full transition-colors', on && 'bg-brand-wash');
+  return (
+    <nav aria-label="Quick links" className="no-print fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
+      {tabs.map((i) => { const on = section?.label === i.label; const Icon = i.icon; return <Link key={i.label} to={i.tabs[0].to} onClick={() => haptic()} aria-current={on ? 'page' : undefined} className={cx(cell, on ? 'text-brand-text' : 'text-soft')}><span className={pill(on)}><Icon className="size-5" aria-hidden /></span>{i.label}</Link>; })}
+      <button type="button" onClick={() => { haptic(); onMenu(); }} className={cx(cell, 'text-soft')}><span className={pill(false)}><MenuIcon className="size-5" aria-hidden /></span>Menu</button>
+    </nav>
+  );
+}
+
 export function Shell({ children }) {
   const session = useSession(); const { me } = session; const { pathname } = useLocation(); const [open, setOpen] = useState(false);
   const nav = navFor(session); const section = sectionOf(nav, pathname);
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => setOpen(false), [pathname]); useBackClose(open, () => setOpen(false));
   const menu = <SideNav groups={nav.map((g) => ({ ...g, items: g.items.map((x) => ({ to: x.tabs[0].to, label: x.label, icon: x.icon, on: section?.label === x.label })) }))} />;
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-on-brand">Skip to content</a>
       <aside className="no-print sticky top-0 hidden h-dvh flex-col border-r border-side-line bg-side text-side-ink lg:flex"><Link to="/" className="flex h-16 items-center px-5"><Brand vendor={me.vendor} /></Link>{menu}</aside>
-      {open && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/45" onClick={() => setOpen(false)} /><aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col bg-side text-side-ink shadow-pop"><div className="flex items-center justify-between py-3 pr-3 pl-5"><Brand vendor={me.vendor} /><IconButton className="text-side-soft hover:bg-side-on hover:text-side-ink" label="Close menu" icon={X} onClick={() => setOpen(false)} /></div>{menu}</aside></div>}
+      {open && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/45" onClick={() => setOpen(false)} /><aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] bg-side text-side-ink shadow-pop"><div className="flex items-center justify-between py-3 pr-3 pl-5"><Brand vendor={me.vendor} /><IconButton className="text-side-soft hover:bg-side-on hover:text-side-ink" label="Close menu" icon={X} onClick={() => setOpen(false)} /></div>{menu}</aside></div>}
       <div className="flex min-w-0 flex-col">
         <SosBanner /><SupportBanner /><SubscriptionBanner />
-        <header className="no-print sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-line bg-surface px-4 lg:px-8">
-          <IconButton className="lg:hidden" label="Open menu" icon={MenuIcon} onClick={() => setOpen(true)} /><FacilityPicker /><span className="flex-1" /><QuickFind nav={nav} /><NotificationBell /><AccountMenu />
+        <header className="no-print sticky top-[env(safe-area-inset-top)] z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-3 lg:px-8">
+          <IconButton className="shrink-0 lg:hidden" label="Open menu" icon={MenuIcon} onClick={() => setOpen(true)} /><FacilityPicker /><span className="flex-1" /><QuickFind nav={nav} /><NotificationBell /><AccountMenu />
         </header>
-        <main id="main" className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 lg:px-8">{section && <LinkTabs bar items={section.tabs.map((t) => ({ to: t.to, label: t.label, end: !t.resource }))} label={section.label} />}{children}</main>
+        <main id="main" className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))] lg:px-8 lg:pb-6">{section && <LinkTabs bar items={section.tabs.map((t) => ({ to: t.to, label: t.label, end: !t.resource }))} label={section.label} />}<div key={pathname.replace(/\/\d+$/, '')} className="page-in">{children}</div></main>
+        <TabBar nav={nav} section={section} onMenu={() => setOpen(true)} />
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo } from 'react';
 import { api, facility, queryClient, useApi } from './api.js';
+import { setBarStyle } from './native.js';
 
 const Session = createContext(null);
 export const useSession = () => useContext(Session);
@@ -12,7 +13,7 @@ export function applyBrand(color) {
 }
 export const theme = {
   get: () => localStorage.getItem('theme') ?? 'system',
-  apply() { const t = theme.get(); document.documentElement.dataset.theme = t === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : t; },
+  apply() { const t = theme.get(); const dark = t === 'system' ? matchMedia('(prefers-color-scheme: dark)').matches : t === 'dark'; document.documentElement.dataset.theme = dark ? 'dark' : 'light'; setBarStyle(dark); },
   set(t) { localStorage.setItem('theme', t); theme.apply(); },
 };
 

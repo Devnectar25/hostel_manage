@@ -47,7 +47,11 @@
 }
 
 @layer base {
-  html { -webkit-text-size-adjust: 100%; }
+  html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
+  /* In the Android app the page runs edge to edge: keep content clear of the status bar and notches.
+     These are 0 in a normal browser tab. */
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
+  body::before { content: ''; position: fixed; z-index: 45; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--surface); pointer-events: none; }
   /* Areas still scroll with wheel, touch and keyboard; only the bars are hidden. */
   * { scrollbar-width: none; }
   *::-webkit-scrollbar { display: none; }
@@ -110,3 +114,26 @@ dialog::backdrop { background: rgb(15 23 42 / 0.4); backdrop-filter: blur(2px); 
 @keyframes pop-in { from { transform: translateY(12px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
 @media print { .no-print { display: none !important; } body { background: #fff; } }
+
+/* ---------- Android app (html.native is set only inside the app) ---------- */
+/* An app does not select text, show link previews on long press, or bounce at the edges. */
+html.native { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
+html.native body { overscroll-behavior: none; }
+html.native :is(input, textarea, select, [contenteditable='true'], .selectable) { -webkit-user-select: text; user-select: text; }
+html.native img { -webkit-user-drag: none; }
+html.native :is(a, button, [role='button'], label, summary) { touch-action: manipulation; }
+/* Screens slide in, like a native page push. */
+/* No fill mode: once it ends the screen is an ordinary layer again, so nothing is left half-painted. */
+.native .page-in { animation: page-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes page-in { from { opacity: 0; transform: translateX(16px); } }
+.native .setup { animation: pop-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+/* Pull to refresh */
+.ptr {
+  position: fixed; z-index: 46; left: 50%; top: calc(env(safe-area-inset-top) + 4rem);
+  display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px;
+  background: var(--raised); color: var(--brand-text); box-shadow: var(--shadow); opacity: 0; pointer-events: none;
+  transform: translate(-50%, -56px);
+}
+.ptr.spin svg { animation: ptr-spin 0.8s linear infinite; }
+.ptr:not(.on) { transition: opacity 0.2s, transform 0.2s; }
+@keyframes ptr-spin { to { transform: rotate(360deg); } }

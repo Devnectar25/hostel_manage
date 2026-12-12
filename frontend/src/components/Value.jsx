@@ -54,7 +54,7 @@ export function Value({ def, name, row, compact }) {
     case 'file': case 'files': return compact ? `${[].concat(v).length} file(s)` : <span className="flex flex-wrap gap-2">{[].concat(v).map((id) => <FileThumb key={id} id={id} />)}</span>;
     case 'audience': return v.type === 'vendor' ? 'All facilities' : v.type === 'facility' ? 'Whole facility' : `${humanize(v.type)} (${v.ids.length})`;
     case 'items': return compact ? `${v.length} rows` : <Items def={def} rows={v} />;
-    case 'phone': return compact ? v : <a className="underline decoration-line-strong underline-offset-4 hover:text-brand-text" href={`tel:+91${v}`}>{v}</a>;
+    case 'phone': return compact ? v : <a className="-my-2 inline-block py-2 underline decoration-line-strong underline-offset-4 hover:text-brand-text" href={`tel:+91${v}`}>{v}</a>;
     case 'textarea': return <span className={compact ? 'line-clamp-1' : 'whitespace-pre-wrap'}>{v}</span>;
     case 'json': return null;
     default: return String(v);

@@ -47,7 +47,7 @@ export function Home() {
           </Card>
         </div>
         <div className="min-w-0 space-y-5">
-          {o && <Card title="Beds right now" action={<Link to="/occupancy" className="text-sm font-semibold text-brand-text">Open bed map</Link>}><BedRing data={o.total} /></Card>}
+          {o && <Card title="Beds right now" action={<Link to="/occupancy" className="-my-2 py-2 text-sm font-semibold text-brand-text">Open bed map</Link>}><BedRing data={o.total} /></Card>}
           {o && <Moves title="Arriving soon" rows={o.arriving} empty="No bookings are waiting for check-in." />}
           {o && <Moves title="Leaving soon" rows={o.leaving} empty="No one has given notice." />}
         </div>

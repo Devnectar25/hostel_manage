@@ -1,4 +1,5 @@
 import { keepPreviousData, QueryClient, useMutation, useQuery } from '@tanstack/react-query';
+import { isNative, saveBlob } from './native.js';
 import { toast } from './toast.js';
 
 export class ApiError extends Error {
@@ -64,12 +65,12 @@ export const fileUrl = (id) => (isLocal(id) ? localStorage.getItem(id) ?? '' : `
 
 /** Downloads a file, or opens it in a new tab when `view` is set. */
 export async function download(path, { view } = {}) {
-  const tab = view ? window.open('', '_blank') : null;
+  // The Android app has no tabs, so viewing a file there opens the share sheet like a download.
+  const tab = view && !isNative() ? window.open('', '_blank') : null;
   try {
-    const res = await request('GET', path); const url = URL.createObjectURL(await res.blob());
-    if (tab) tab.location = url;
-    else { const a = document.createElement('a'); a.href = url; a.download = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'download'; a.click(); }
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    const res = await request('GET', path); const blob = await res.blob();
+    if (tab) { const url = URL.createObjectURL(blob); tab.location = url; setTimeout(() => URL.revokeObjectURL(url), 60_000); }
+    else await saveBlob(blob, /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') ?? '')?.[1] ?? 'download');
   } catch (e) { tab?.close(); toast(e.message, 'bad'); }
 }
 export async function upload(file, { sensitive } = {}) {

@@ -1,10 +1,11 @@
 // Shared building blocks. Every page is made from these.
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AlertTriangle, Check, ChevronLeft, ChevronRight, Inbox, Loader2, RotateCw, X } from 'lucide-react';
+import { AlertTriangle, Check, ChevronLeft, ChevronRight, Inbox, Info, Loader2, RotateCw, X } from 'lucide-react';
 import { NavLink } from 'react-router-dom';
 import { dismiss, useToasts } from '../lib/toast.js';
 import { fileUrl } from '../lib/api.js';
+import { haptic, useBackClose } from '../lib/native.js';
 import { humanize, initials, number, tone as toneOf } from '../lib/format.js';
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
@@ -46,7 +47,7 @@ export const Card = ({ title, action, children, className, flush }) => (
 export const PageHeader = ({ title, about, children, back, icon: Icon }) => (
   <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
     <div className="flex min-w-0 items-center gap-4">{Icon && <IconTile icon={Icon} large />}<div className="min-w-0">{back}<h1 className="text-[1.65rem] leading-tight">{title}</h1>{about && <p className="mt-0.5 max-w-prose text-soft">{about}</p>}</div></div>
-    {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
+    {children && <div className="no-print flex w-full flex-wrap items-center gap-2 sm:w-auto">{children}</div>}
   </header>
 );
 export const Spinner = ({ text = 'Loading' }) => <div role="status" className="flex items-center justify-center gap-3 p-12 text-soft"><Loader2 className="size-5 animate-spin" aria-hidden />{text}</div>;
@@ -93,12 +94,13 @@ export const Segmented = ({ options, value, onChange, label, full }) => <div rol
 /** Modal dialog. `side` slides in from the right for record details. */
 export function Dialog({ title, sub, onClose, children, footer, side, wide }) {
   const ref = useRef(null); const id = useId(); const close = useRef(onClose); close.current = onClose; const downOutside = useRef(false);
+  useBackClose(true, () => close.current());
   useEffect(() => { const d = ref.current; if (!d.open) { d.showModal(); if (!d.querySelector('[autofocus]')) d.focus(); } document.documentElement.style.overflow = 'hidden'; return () => { if (document.querySelectorAll('dialog[open]').length <= 1) document.documentElement.style.overflow = ''; }; }, []);
   return createPortal(
     <dialog ref={ref} tabIndex={-1} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); if (e.target === ref.current) close.current(); }}
       onMouseDown={(e) => { downOutside.current = e.target === ref.current; }} onClick={(e) => { if (e.target === ref.current && downOutside.current) close.current(); }}
       className={cx('fixed m-0 max-h-none max-w-none bg-transparent p-0 text-ink', side ? 'sheet top-0 right-0 left-auto h-dvh w-full sm:w-[min(40rem,94vw)]' : cx('pop inset-x-0 bottom-0 top-auto w-full sm:inset-0 sm:m-auto sm:h-fit', wide ? 'sm:w-[min(54rem,94vw)]' : 'sm:w-[min(33rem,94vw)]'))}>
-      <div className={cx('flex flex-col overflow-hidden bg-raised shadow-pop', side ? 'h-full sm:rounded-l-2xl' : 'max-h-[92dvh] rounded-t-2xl sm:rounded-2xl')}>
+      <div className={cx('flex flex-col overflow-hidden bg-raised shadow-pop', side ? 'h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:rounded-l-2xl' : 'max-h-[92dvh] rounded-t-2xl pb-[env(safe-area-inset-bottom)] sm:rounded-2xl sm:pb-0')}>
         <header className="flex items-start gap-3 border-b border-line px-5 py-3.5"><div className="min-w-0 flex-1 pt-1"><h2 id={id} className="text-lg leading-snug wrap-break-word">{title}</h2>{sub && <div className="mt-0.5 text-sm text-soft">{sub}</div>}</div><IconButton label="Close" icon={X} small onClick={() => onClose()} /></header>
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
         {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3.5">{footer}</footer>}
@@ -108,10 +110,10 @@ export function Dialog({ title, sub, onClose, children, footer, side, wide }) {
 export const Confirm = ({ title, text, confirm = 'Confirm', danger, busy, onConfirm, onClose }) => <Dialog title={title} onClose={onClose} footer={<><Button onClick={onClose}>Cancel</Button><Button kind={danger ? 'danger-solid' : 'primary'} busy={busy} onClick={onConfirm}>{confirm}</Button></>}><p className="text-soft">{text}</p></Dialog>;
 
 /** Small menu that opens under a button. */
-export function Menu({ button, children, label, align = 'right' }) {
-  const [open, setOpen] = useState(false); const ref = useRef(null);
+export function Menu({ button, children, label, align = 'right', className }) {
+  const [open, setOpen] = useState(false); const ref = useRef(null); useBackClose(open, () => setOpen(false));
   useEffect(() => { if (!open) return undefined; const off = (e) => { if (e.key === 'Escape' || (e.type === 'mousedown' && !ref.current?.contains(e.target))) setOpen(false); }; document.addEventListener('mousedown', off); document.addEventListener('keydown', off); return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); }; }, [open]);
-  return <div ref={ref} className="relative">{button({ onClick: () => setOpen(!open), 'aria-expanded': open, 'aria-label': label })}{open && <div className={cx('absolute z-30 mt-1.5 min-w-52 rounded-xl border border-line bg-raised p-1.5 shadow-pop', align === 'right' ? 'right-0' : 'left-0')} onClick={() => setOpen(false)}>{children}</div>}</div>;
+  return <div ref={ref} className={cx('relative', className)}>{button({ onClick: () => setOpen(!open), 'aria-expanded': open, 'aria-label': label })}{open && <div className={cx('absolute z-30 mt-1.5 min-w-52 rounded-xl border border-line bg-raised p-1.5 shadow-pop', align === 'right' ? 'right-0' : 'left-0')} onClick={() => setOpen(false)}>{children}</div>}</div>;
 }
 export const MenuItem = ({ icon: Icon, children, active, as: As = 'button', ...p }) => <As {...(As === 'button' ? { type: 'button' } : {})} {...p} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[15px] hover:bg-sunken">{Icon && <Icon className="size-4 text-soft" aria-hidden />}<span className="min-w-0 flex-1">{children}</span>{active && <Check className="size-4 text-brand-text" aria-hidden />}</As>;
 
@@ -139,7 +141,8 @@ export function Pager({ page, size, total, onPage }) {
 export function Toasts() {
   const items = useToasts(); const ref = useRef(null);
   useEffect(() => { const el = ref.current; if (el?.matches(':popover-open')) el.hidePopover(); if (items.length) el?.showPopover(); }, [items]);
-  return <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-20 m-0 mx-auto w-[min(26rem,92vw)] space-y-2 border-0 bg-transparent p-0 sm:bottom-6">{items.map((t) => <div key={t.id} className="flex items-start gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-ink shadow-pop">{t.tone === 'bad' ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden /> : <Check className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />}<p className="min-w-0 flex-1 wrap-break-word">{t.text}</p><button type="button" aria-label="Dismiss" className="text-faint hover:text-ink" onClick={() => dismiss(t.id)}><X className="size-4" /></button></div>)}</div>;
+  const last = items.at(-1); useEffect(() => { if (last && last.tone !== 'info') haptic(last.tone === 'bad' ? 'error' : 'success'); }, [last]);
+  return <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(5rem_+_env(safe-area-inset-bottom))] m-0 mx-auto w-[min(26rem,92vw)] space-y-2 border-0 bg-transparent p-0 sm:bottom-6">{items.map((t) => <div key={t.id} className="flex items-start gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-ink shadow-pop">{t.tone === 'bad' ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden /> : t.tone === 'info' ? <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden /> : <Check className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />}<p className="min-w-0 flex-1 wrap-break-word">{t.text}</p><button type="button" aria-label="Dismiss" className="text-faint hover:text-ink" onClick={() => dismiss(t.id)}><X className="size-4" /></button></div>)}</div>;
 }
 /** Simple static table for figures already loaded. */
 /**

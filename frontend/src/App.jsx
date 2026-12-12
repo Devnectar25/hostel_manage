@@ -1,5 +1,5 @@
-import { Suspense, lazy, useRef } from 'react';
-import { Link, Route, Routes, useParams } from 'react-router-dom';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { Link, Route, Routes, useLocation, useNavigate, useNavigationType, useParams } from 'react-router-dom';
 import { SearchX } from 'lucide-react';
 import { ResourceList } from './components/ResourceList.jsx';
 import { Shell } from './components/Shell.jsx';
@@ -7,6 +7,8 @@ import { Button, Card, Empty, PageHeader, Problem, Spinner, Toasts } from './com
 import { facility, useApi } from './lib/api.js';
 import { SessionProvider, useSession } from './lib/session.jsx';
 import { Login } from './pages/Login.jsx';
+import { AppSetup } from './components/AppSetup.jsx';
+import { hideSplash, isNative, onOpenSetup, setNavigator, setupDone } from './lib/native.js';
 
 const page = (load, name) => lazy(() => load().then((m) => ({ default: m[name] })));
 const occupancy = () => import('./pages/Occupancy.jsx'); const attendance = () => import('./pages/Attendance.jsx'); const food = () => import('./pages/Food.jsx'); const insights = () => import('./pages/Insights.jsx'); const setup = () => import('./pages/Setup.jsx');
@@ -40,9 +42,29 @@ function Portal() {
   );
 }
 
+/**
+ * Like a native app: a new screen opens at the top, and going back returns to where you were on that screen.
+ * Filters and tabs inside a page change only the query string, so they keep the scroll position.
+ */
+const scrollMemory = new Map();
+function useScrollMemory() {
+  const { pathname, key } = useLocation(); const type = useNavigationType(); const shown = useRef(pathname);
+  useEffect(() => { window.history.scrollRestoration = 'manual'; }, []);
+  useEffect(() => { const save = () => scrollMemory.set(key, window.scrollY); window.addEventListener('scroll', save, { passive: true }); return () => window.removeEventListener('scroll', save); }, [key]);
+  useEffect(() => {
+    if (shown.current === pathname) return; shown.current = pathname;
+    const y = type === 'POP' ? scrollMemory.get(key) ?? 0 : 0;
+    requestAnimationFrame(() => window.scrollTo(0, y));
+  }, [pathname, key, type]);
+}
+
 export function App() {
   const me = useApi('/me', { staleTime: 60_000, retry: false });
-  const signedOut = useRef(false);
+  const signedOut = useRef(false); useScrollMemory();
+  // Android app: router-aware back button and notification taps, splash until the first screen, permission set-up.
+  const navigate = useNavigate(); useEffect(() => setNavigator(navigate), [navigate]);
+  const settled = !me.isPending; useEffect(() => { if (settled) hideSplash(); }, [settled]);
+  const [setup, setSetup] = useState(() => isNative() && !setupDone()); useEffect(() => onOpenSetup(() => setSetup(true)), []);
   // A facility that is no longer allowed would block every request, so drop it and try again.
   if (me.error?.status === 403 && facility.get()) { facility.set(''); me.refetch(); return <Spinner />; }
   // Returning to the tab re-checks the session. That check clears the 401 while it runs, so remember
@@ -54,5 +76,7 @@ export function App() {
   if (me.data) body = <SessionProvider me={me.data}><Suspense fallback={<Spinner />}><Portal /></Suspense></SessionProvider>;
   else if (signedOut.current) body = <Login />;
   else if (me.isError) body = <Problem error={me.error} retry={me.refetch} />;
-  return <>{body}<Toasts /></>;
+  // Residents and parents first accept the privacy notice; the permission screen follows it.
+  const consentPending = ['resident', 'parent'].includes(me.data?.portal) && !me.data?.consent;
+  return <>{body}{me.data && setup && !consentPending && <AppSetup me={me.data} onDone={() => setSetup(false)} />}<Toasts /></>;
 }

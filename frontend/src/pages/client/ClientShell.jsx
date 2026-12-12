@@ -6,6 +6,7 @@ import { AccountMenu, Brand, NotificationBell } from '../../components/Shell.jsx
 import { SideNav } from '../../components/SideNav.jsx';
 import { Button, Dialog, RoomTag, cx } from '../../components/ui.jsx';
 import { api, refresh, useAct } from '../../lib/api.js';
+import { haptic } from '../../lib/native.js';
 import { useSession } from '../../lib/session.jsx';
 import { SosButton } from './Sos.jsx';
 
@@ -41,15 +42,15 @@ export function ClientShell({ children }) {
     <Client.Provider value={value}>
       <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
         <aside className="sticky top-0 hidden h-dvh flex-col border-r border-side-line bg-side text-side-ink lg:flex"><Link to="/" className="flex h-16 items-center px-5"><Brand vendor={me.vendor} /></Link><SideNav groups={menu.map((g) => ({ ...g, items: g.items.map(([to, label, icon]) => ({ to, label, icon, on: to === pathname })) }))} /></aside>
-        <div className="min-w-0 pb-24 lg:pb-8">
-          <header className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 lg:px-8"><Link to="/" className="min-w-0 lg:hidden"><Brand small vendor={me.vendor} /></Link>
+        <div className="min-w-0 pb-[calc(6rem_+_env(safe-area-inset-bottom))] lg:pb-8">
+          <header className="sticky top-[env(safe-area-inset-top)] z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 lg:px-8"><Link to="/" className="min-w-0 lg:hidden"><Brand small vendor={me.vendor} /></Link>
             {me.residents.length > 1 && <select aria-label="Child" className="input ml-auto w-auto max-w-40 lg:ml-0" value={resident.id} onChange={(e) => value.pick(Number(e.target.value))}>{me.residents.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}
             {me.residents.length < 2 && <p className="hidden items-center gap-2.5 text-[15px] text-soft lg:flex"><RoomTag>{resident?.room}</RoomTag>{me.facilities.find((x) => x.id === resident?.facility_id)?.name}</p>}
             <span className="flex-1" />{me.portal === 'resident' && meta.emergencies?.can.create && pathname !== '/emergency' && <SosButton id={resident?.id} className="h-9 px-3 text-sm" />}<NotificationBell /><AccountMenu />
           </header>
-          <main key={resident?.id} className="mx-auto w-full max-w-6xl px-4 py-5 lg:px-8 lg:py-7">{children}</main>
+          <main key={resident?.id} className="mx-auto w-full max-w-6xl px-4 py-5 lg:px-8 lg:py-7"><div key={pathname.replace(/\/\d+$/, '')} className="page-in">{children}</div></main>
         </div>
-        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">{[...bottom, ['/more', 'More', LayoutGrid]].map(([to, label, Icon]) => { const on = to === '/more' ? inMore : to === pathname; return <NavLink key={to} to={to} aria-current={on ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium', on ? 'text-brand-text' : 'text-soft')}><Icon className="size-5" aria-hidden />{label}</NavLink>; })}</nav>
+        <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden">{[...bottom, ['/more', 'More', LayoutGrid]].map(([to, label, Icon]) => { const on = to === '/more' ? inMore : to === pathname; return <NavLink key={to} to={to} onClick={() => haptic()} aria-current={on ? 'page' : undefined} className={cx('flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium', on ? 'text-brand-text' : 'text-soft')}><span className={cx('grid h-8 w-14 place-items-center rounded-full transition-colors', on && 'bg-brand-wash')}><Icon className="size-5" aria-hidden /></span>{label}</NavLink>; })}</nav>
       </div>
       {!me.consent && <Consent />}
     </Client.Provider>

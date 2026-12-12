@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Download, Table2, TrendingUp } from 'lucide-react';
 import { number } from '../lib/format.js';
+import { saveBlob } from '../lib/native.js';
 import { Card, Empty, IconButton, PlainTable } from './ui.jsx';
 
 /** Horizontal bars for comparing named amounts. One hue, because length carries the value. */
@@ -27,14 +28,14 @@ export function Bars({ rows, format = number, label = 'Value', max }) {
 function saveCsv(title, columns, rows) {
   const cell = (v) => { const s = String(v ?? '').replace(/^(-?)₹([\d,.]+)$/, (_, sign, n) => sign + n.replaceAll(',', '')); return `"${(/^[=+@\t\r]|^-(?!\d)/.test(s) ? `'${s}` : s).replaceAll('"', '""')}"`; };
   const text = [columns.map((c) => cell(c.label)), ...rows.map((r) => columns.map((c) => cell(c.show ? c.show(r) : r[c.key])))].map((l) => l.join(',')).join('\r\n');
-  const url = URL.createObjectURL(new Blob(['\ufeff', text], { type: 'text/csv' })); const a = document.createElement('a'); a.href = url; a.download = `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  saveBlob(new Blob(['\ufeff', text], { type: 'text/csv' }), `${title.toLowerCase().replace(/[^a-z0-9]+/g, '-')}.csv`);
 }
 
 /** A card that can switch between the chart and its numbers. */
 export function ChartCard({ title, note, columns, rows, children, className, to, linkLabel = 'See records' }) {
   const [table, setTable] = useState(false);
   return (
-    <Card className={className} title={title} action={rows.length > 0 && <span className="flex items-center gap-1">{to && <Link to={to} className="px-2 text-sm font-semibold text-brand-text">{linkLabel}</Link>}<IconButton small label={table ? `Show ${title} as a chart` : `Show ${title} as a table`} icon={table ? TrendingUp : Table2} onClick={() => setTable(!table)} /><IconButton small label={`Download ${title} as CSV`} icon={Download} onClick={() => saveCsv(title, columns, rows)} /></span>}>
+    <Card className={className} title={title} action={rows.length > 0 && <span className="flex items-center gap-1">{to && <Link to={to} className="-my-2 px-2 py-2 text-sm font-semibold text-brand-text">{linkLabel}</Link>}<IconButton small label={table ? `Show ${title} as a chart` : `Show ${title} as a table`} icon={table ? TrendingUp : Table2} onClick={() => setTable(!table)} /><IconButton small label={`Download ${title} as CSV`} icon={Download} onClick={() => saveCsv(title, columns, rows)} /></span>}>
       {note && <p className="-mt-1 mb-3 text-sm text-soft">{note}</p>}
       {!rows.length ? <Empty icon={TrendingUp} title="No data in this period" /> : table ? <div className="-mx-5"><PlainTable columns={columns} rows={rows} /></div> : children}
     </Card>

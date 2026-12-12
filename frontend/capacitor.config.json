@@ -1,0 +1,26 @@
+{
+  "appId": "com.devnectar.hostel",
+  "appName": "Hostel",
+  "webDir": "dist",
+  "server": {
+    "url": "https://hostel-manage-sooty.vercel.app",
+    "errorPath": "offline.html"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "SystemBars": {
+      "insetsHandling": "native"
+    },
+    "SplashScreen": {
+      "launchAutoHide": false,
+      "launchShowDuration": 0,
+      "backgroundColor": "#f6f8fb"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notify",
+      "iconColor": "#1557c7"
+    }
+  }
+}

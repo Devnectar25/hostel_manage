@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>No connection</title>
+  <style>
+    :root { color-scheme: light dark; --page: #f6f8fb; --ink: #0f1a2e; --soft: #475569; --brand: #1557c7; }
+    @media (prefers-color-scheme: dark) { :root { --page: #0b0f17; --ink: #e6ebf3; --soft: #a1acbd; } }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--page); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; padding: env(safe-area-inset-top) 24px env(safe-area-inset-bottom); box-sizing: border-box; text-align: center; }
+    svg { display: block; margin: 0 auto; }
+    h1 { font-size: 22px; margin: 20px 0 6px; }
+    p { margin: 0 0 24px; color: var(--soft); }
+    button { font: inherit; font-weight: 600; color: #fff; background: var(--brand); border: 0; border-radius: 10px; padding: 12px 28px; }
+  </style>
+</head>
+<body>
+  <main>
+    <!-- Drawn inline: this page is shown when the server cannot be reached, so it cannot load files from it. -->
+    <svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#1557c7"/><path d="M14 28a14 14 0 0 1 14-14h14a8 8 0 0 1 8 8v20a8 8 0 0 1-8 8H28a14 14 0 0 1-14-14z" fill="#fff"/><circle cx="24" cy="32" r="4.5" fill="#1557c7"/></svg>
+    <h1>No internet connection</h1>
+    <p>Check your mobile data or Wi-Fi, then try again.</p>
+    <button type="button" onclick="location.replace('https://hostel-manage-sooty.vercel.app/')">Try again</button>
+  </main>
+  <script>
+    // Inside the app the splash screen waits for the page; hide it so this message shows.
+    try { window.Capacitor?.Plugins?.SplashScreen?.hide(); } catch (e) {}
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Hostel</string>
+    <string name="title_activity_main">Hostel</string>
+    <string name="package_name">com.devnectar.hostel</string>
+    <string name="custom_url_scheme">com.devnectar.hostel</string>
+</resources>

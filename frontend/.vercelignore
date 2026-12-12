@@ -1,0 +1,2 @@
+# Vercel only builds the website; the Android project is not needed there.
+android
