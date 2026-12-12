@@ -118,8 +118,6 @@ export function initNative({ refresh }) {
   if (!isNative()) return;
   const root = document.documentElement;
   root.classList.add('native');
-  // An app does not zoom: no pinch or double-tap zoom.
-  document.querySelector('meta[name=viewport]')?.setAttribute('content', 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover');
   setBarStyle(root.dataset.theme === 'dark');
   setTimeout(hideSplash, 8000); // never keep the splash up if something goes wrong
   pullToRefresh(refresh);

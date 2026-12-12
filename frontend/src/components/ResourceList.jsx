@@ -1,7 +1,7 @@
 // Search, filters, table, create, import and export for any resource.
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { ArrowDown, ArrowUp, Download, FileSpreadsheet, FileText, ListFilter, Plus, Search, Upload, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronRight, Phone, Download, FileSpreadsheet, FileText, ListFilter, Plus, Search, SlidersHorizontal, Upload, X } from 'lucide-react';
 import { optionLabel, optionValue } from '../../../shared/fields.js';
 import { api, download, facility, qs, useAct, useApi } from '../lib/api.js';
 import { label } from '../lib/format.js';
@@ -10,7 +10,7 @@ import { FormDialog } from './Form.jsx';
 import { RefInput } from './inputs.jsx';
 import { CreateDialog, RecordDrawer } from './Record.jsx';
 import { Avatar, Button, Dialog, Empty, Fields, Load, Menu, MenuItem, Note, PAGE_SIZE, Pager, PlainTable, Status, cx, useFits } from './ui.jsx';
-import { Value } from './Value.jsx';
+import { STATES, Value } from './Value.jsx';
 
 const RIGHT = new Set(['money', 'number']);
 
@@ -26,12 +26,31 @@ function Rows({ rows, columns, resource, sort, order, open }) {
           <tbody>{rows.map((r) => <tr key={r.id} onClick={() => open(r)} className="cursor-pointer border-b border-line last:border-0 hover:bg-sunken/60">{columns.map(([k, x], i) => <td key={k} className={cx('px-3 py-3 align-middle wrap-break-word first:pl-4 last:pr-4', RIGHT.has(x.type) && 'num text-right whitespace-nowrap')}>{i === 0 ? <span className="flex items-center gap-3"><Face resource={resource} row={r} column={k} size="size-8" /><button type="button" className="min-w-0 text-left font-medium hover:text-brand-text" onClick={(e) => { e.stopPropagation(); open(r); }}>{title(r)}</button></span> : <Value def={x} name={k} row={r} compact />}</td>)}</tr>)}</tbody>
         </table>
       ) : (
-        <ul className="divide-y divide-line">{rows.map((r) => <li key={r.id}><button type="button" onClick={() => open(r)} className="block w-full px-4 py-3.5 text-left hover:bg-sunken/60">
-          <span className="mb-2.5 flex items-center gap-3"><Face resource={resource} row={r} column={titleKey} size="size-8" /><span className="min-w-0 flex-1 font-medium">{title(r)}</span>{statusKey && <Status value={r.status} text={label(statusKey[1], r.status)} />}</span>
-          <Fields items={columns.slice(1).filter(([k]) => k !== 'status').map(([k, x]) => [k, x.label, r[k] == null || r[k] === '' ? null : <Value def={x} name={k} row={r} compact />, RIGHT.has(x.type)])} />
-        </button></li>)}</ul>
+        <ul className="grid grid-cols-1 gap-3 bg-sunken/50 p-3">{rows.map((r) => <Card key={r.id} row={r} columns={columns} resource={resource} titleKey={titleKey} title={title(r)} statusKey={statusKey} open={open} />)}</ul>
       )}
     </div>
+  );
+}
+/** Money that is owed, shown in red while above zero. */
+const OWED = /balance|due|outstanding|pending_amount/;
+/** One record as a phone card: who, then the facts as small tiles, then the money. */
+function Card({ row, columns, resource, titleKey, title, statusKey, open }) {
+  const rest = columns.slice(1).filter(([k]) => k !== 'status' && !(row[k] == null || row[k] === ''));
+  const isSub = ([k, x]) => ['phone', 'email'].includes(x.type) || (x.type === 'select' && !STATES.has(k));
+  const sub = rest.filter(isSub); const money = rest.filter(([, x]) => x.type === 'money'); const tiles = rest.filter((c) => !isSub(c) && !money.includes(c));
+  return (
+    <li className="min-w-0"><button type="button" onClick={() => open(row)} className="press block w-full rounded-2xl border border-line bg-surface p-4 text-left shadow-low active:bg-sunken">
+      <span className="flex items-center gap-3">
+        <Face resource={resource} row={row} column={titleKey} size="size-12" />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-[17px] leading-snug font-semibold">{title}</span>
+          {sub.length > 0 && <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-soft">{sub[0][1].type === 'phone' && <Phone className="size-3.5 shrink-0" aria-hidden />}{sub.map(([k, x], i) => <span key={k} className="whitespace-nowrap">{i > 0 && <span aria-hidden className="mr-1.5 text-faint">·</span>}<Value def={x} name={k} row={row} compact /></span>)}</span>}
+        </span>
+        {statusKey ? <Status value={row.status} text={label(statusKey[1], row.status)} /> : <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />}
+      </span>
+      {tiles.length > 0 && <span className="mt-3.5 grid grid-cols-2 gap-2">{tiles.map(([k, x]) => <span key={k} className={cx('min-w-0 rounded-xl bg-sunken/70 px-3 py-2', (x.type === 'textarea' || (tiles.length % 2 && k === tiles.at(-1)[0])) && 'col-span-2')}><span className="block text-xs text-faint">{x.label}</span><span className="mt-0.5 block truncate text-sm font-medium"><Value def={x} name={k} row={row} compact /></span></span>)}</span>}
+      {money.length > 0 && <span className={cx('mt-3 grid gap-2 border-t border-dashed border-line-strong pt-3', money.length === 1 ? 'grid-cols-1' : money.length === 2 ? 'grid-cols-2' : 'grid-cols-3')}>{money.map(([k, x], i) => <span key={k} className={cx('min-w-0', money.length === 1 ? 'flex items-center justify-between' : i > 0 && 'text-right')}><span className={cx('block truncate text-faint', money.length === 1 ? 'text-sm' : 'text-xs')}>{x.label}</span><span className={cx('num block font-semibold', money.length === 1 ? 'text-lg' : 'text-base', OWED.test(k) && Number(row[k]) > 0 && 'text-bad')}><Value def={x} name={k} row={row} compact /></span></span>)}</span>}
+    </button></li>
   );
 }
 /** Phones always get blocks: a table of more than two columns is too cramped there. */
@@ -61,16 +80,18 @@ export function ImportDialog({ resource, onClose }) {
   );
 }
 
-function FilterInput({ def, name, value, onChange }) {
-  if (def.type === 'ref') return <div className="w-full sm:w-56"><RefInput def={{ ...def, params: {} }} value={Number(value) || null} onChange={(v) => onChange(v ? String(v) : '')} inputProps={{ 'aria-label': def.label, placeholder: def.label }} /></div>;
+function FilterInput({ def, name, value, onChange, full }) {
+  if (def.type === 'ref') { const box = <div className={full ? 'w-full' : 'w-full sm:w-56'}><RefInput def={{ ...def, params: {} }} value={Number(value) || null} onChange={(v) => onChange(v ? String(v) : '')} inputProps={{ 'aria-label': def.label, placeholder: full ? 'All' : def.label }} /></div>; return full ? <div className="grid gap-1.5 text-sm text-soft"><span>{def.label}</span>{box}</div> : box; }
   const options = def.type === 'bool' ? [{ value: '1', label: 'Yes' }, { value: '0', label: 'No' }] : def.options ?? [];
-  return (
-    <select aria-label={`Filter by ${def.label.toLowerCase()}`} className={cx('input w-auto max-w-52 pr-8', value && 'border-brand-text bg-brand-wash')} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-      <option value="">{def.label}: all</option>
+  const select = (
+    <select aria-label={`Filter by ${def.label.toLowerCase()}`} className={cx('input pr-8', full ? 'w-full text-ink' : 'w-auto max-w-52', value && 'border-brand-text bg-brand-wash')} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+      <option value="">{full ? 'All' : `${def.label}: all`}</option>
       {value?.includes(',') && <option value={value}>{value.split(',').map((v) => label(def, v)).join(', ')}</option>}
       {options.map((o) => <option key={optionValue(o)} value={optionValue(o)}>{optionLabel(o)}</option>)}
     </select>
   );
+  // In the phone sheet each filter has its name above it, so a chosen value still says what it filters.
+  return full ? <label className="grid gap-1.5 text-sm text-soft">{def.label}{select}</label> : select;
 }
 
 /** Query-string state, so a filtered list can be bookmarked and shared. */
@@ -105,8 +126,24 @@ export function ResourceList({ resource, fixed = {}, initial, embedded, onOpen, 
   const open = (row) => (onOpen ? onOpen(row) : embedded ? setLocalId(row.id) : navigate(`/r/${resource}/${row.id}${window.location.search}`)); const close = () => (embedded ? setLocalId(null) : navigate(`/r/${resource}${window.location.search}`));
   const active = Object.entries(asked).filter(([k, v]) => v && k !== 'sort' && !(k in fixed)); const current = embedded ? localId : id;
   const order = (k) => setFilters({ sort: sort === k ? `-${k}` : sort === `-${k}` ? '' : k });
+  const phone = !useWide() && !embedded; const [sheet, setSheet] = useState(false); const filterCount = active.filter(([k]) => k !== 'q').length;
+  const exportMenu = (button) => !embedded && (meta.can.export || meta.importable) && (
+    <Menu label="Import and export" button={button}>
+      {meta.can.export && <><MenuItem icon={FileSpreadsheet} onClick={() => download(`/r/${resource}/export${qs({ ...asked, format: 'xlsx' })}`)}>Excel</MenuItem><MenuItem icon={FileText} onClick={() => download(`/r/${resource}/export${qs({ ...asked, format: 'pdf' })}`)}>PDF</MenuItem><MenuItem icon={FileText} onClick={() => download(`/r/${resource}/export${qs({ ...asked, format: 'csv' })}`)}>CSV</MenuItem></>}
+      {meta.importable && <MenuItem icon={Upload} onClick={() => setDialog('import')}>Import from Excel</MenuItem>}
+    </Menu>
+  );
+  const allFilters = (full) => <>{[...inline, ...others].map(([k, x]) => <FilterInput key={k} full={full} def={x} name={k} value={filters[`f_${k}`]} onChange={(v) => setFilters({ [`f_${k}`]: v })} />)}</>;
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-surface shadow-low">
+    <section className={cx('min-w-0 rounded-2xl border border-line bg-surface shadow-low', phone && meta.can.create && 'mb-16')}>
+      {phone ? (
+        <div className="no-print flex flex-wrap items-center gap-2 border-b border-line p-3">
+          <div className="min-w-0 flex-1"><SearchBox value={q} onChange={(v) => setFilters({ q: v })} placeholder={`Search ${meta.plural.toLowerCase()}`} /></div>
+          <button type="button" aria-label={filterCount ? `Filters, ${filterCount} on` : 'Filters'} onClick={() => setSheet(true)} className={cx('relative grid size-12 shrink-0 place-items-center rounded-xl border', filterCount ? 'border-brand-text bg-brand-wash text-brand-text' : 'border-line-strong text-soft')}><SlidersHorizontal className="size-5" aria-hidden />{filterCount > 0 && <span className="num absolute -top-1.5 -right-1.5 grid size-5 place-items-center rounded-full bg-brand text-[11px] font-bold text-on-brand">{filterCount}</span>}</button>
+          {exportMenu((p) => <button type="button" {...p} aria-label="Import and export" className="grid size-12 shrink-0 place-items-center rounded-xl border border-line-strong text-soft"><Download className="size-5" aria-hidden /></button>)}
+          {Object.keys(meta.bulk).length > 0 && <div className="flex w-full flex-wrap gap-2">{Object.entries(meta.bulk).map(([k, a]) => <Button key={k} small onClick={() => setDialog({ bulk: k, action: a })}>{a.label}</Button>)}</div>}
+        </div>
+      ) : (
       <div className="no-print flex flex-wrap items-center gap-2 border-b border-line p-3">
         {!embedded && <SearchBox value={q} onChange={(v) => setFilters({ q: v })} placeholder={`Search ${meta.plural.toLowerCase()}`} />}
         {inline.map(([k, x]) => <FilterInput key={k} def={x} name={k} value={filters[`f_${k}`]} onChange={(v) => setFilters({ [`f_${k}`]: v })} />)}
@@ -124,6 +161,13 @@ export function ResourceList({ resource, fixed = {}, initial, embedded, onOpen, 
         </div>
         {more && <div className="flex w-full flex-wrap items-center gap-2 pt-1">{others.map(([k, x]) => <FilterInput key={k} def={x} name={k} value={filters[`f_${k}`]} onChange={(v) => setFilters({ [`f_${k}`]: v })} />)}<label className="flex items-center gap-2 text-sm text-soft">From<input type="date" className="input w-40" value={from} onChange={(e) => setFilters({ from: e.target.value })} /></label><label className="flex items-center gap-2 text-sm text-soft">To<input type="date" className="input w-40" value={to} onChange={(e) => setFilters({ to: e.target.value })} /></label></div>}
       </div>
+      )}
+      {sheet && (
+        <Dialog title="Filters" sub={filterCount ? `${filterCount} on` : null} onClose={() => setSheet(false)} footer={<>{filterCount > 0 && <Button icon={X} onClick={() => setFilters(Object.fromEntries(active.filter(([k]) => k !== 'q').map(([k]) => [k, ''])))}>Clear all</Button>}<Button kind="primary" onClick={() => setSheet(false)}>Show results</Button></>}>
+          <div className="grid gap-3">{allFilters(true)}<div className="grid grid-cols-2 gap-3"><label className="grid gap-1.5 text-sm text-soft">From<input type="date" className="input w-full" value={from} onChange={(e) => setFilters({ from: e.target.value })} /></label><label className="grid gap-1.5 text-sm text-soft">To<input type="date" className="input w-full" value={to} onChange={(e) => setFilters({ to: e.target.value })} /></label></div></div>
+        </Dialog>
+      )}
+      {phone && meta.can.create && <button type="button" onClick={() => setDialog('create')} className="press no-print fixed right-4 bottom-[calc(5.25rem_+_var(--sab))] z-30 flex h-14 items-center gap-2 rounded-2xl bg-brand px-5 font-semibold text-on-brand shadow-[0_10px_24px_-8px_rgb(0_0_0/0.45)] lg:hidden"><Plus className="size-5" aria-hidden />{createLabel ?? `New ${meta.title.toLowerCase()}`}</button>}
       <Load query={query}>{(d) => (!d.rows.length ? (
         <Empty title={active.length ? 'Nothing matches these filters' : `No ${meta.plural.toLowerCase()} yet`} action={active.length ? null : meta.can.create && <Button icon={Plus} onClick={() => setDialog('create')}>New {meta.title.toLowerCase()}</Button>}>{active.length ? 'Try a different search or clear the filters.' : null}</Empty>
       ) : (

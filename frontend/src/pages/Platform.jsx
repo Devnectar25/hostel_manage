@@ -29,7 +29,7 @@ function Overview() {
 export function Platform() {
   return (
     <div className="min-h-dvh">
-      <header className="sticky top-[env(safe-area-inset-top)] z-20 flex h-16 items-center justify-between border-b border-line bg-surface px-4 lg:px-8"><Link to="/"><Brand /></Link><AccountMenu /></header>
+      <header className="sticky top-(--sat) z-20 flex h-16 items-center justify-between border-b border-line bg-surface px-4 lg:px-8"><Link to="/"><Brand /></Link><AccountMenu /></header>
       <main className="mx-auto max-w-[80rem] px-4 py-6 lg:px-8"><Routes><Route path="/account" element={<Account />} /><Route path="/r/vendors/:id" element={<Overview />} /><Route path="*" element={<Overview />} /></Routes></main>
     </div>
   );

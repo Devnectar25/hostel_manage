@@ -5,3 +5,6 @@ data/
 *.log
 e2e/output/
 ~$*
+
+# Face models are copied from node_modules by frontend/scripts/face-models.mjs
+frontend/public/models/face/

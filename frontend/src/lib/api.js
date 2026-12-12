@@ -1,15 +1,19 @@
+import { useSyncExternalStore } from 'react';
 import { keepPreviousData, QueryClient, useMutation, useQuery } from '@tanstack/react-query';
 import { isNative, saveBlob } from './native.js';
 import { toast } from './toast.js';
 
 export class ApiError extends Error {
-  constructor(status, body) { super(body?.error ?? 'Something went wrong. Please try again.'); this.status = status; this.fields = body?.fields ?? {}; }
+  constructor(status, body) { super(body?.error ?? 'Something went wrong. Please try again.'); this.status = status; this.fields = body?.fields ?? {}; this.body = body ?? {}; }
 }
-/** The facility picked in the header, sent with every request. '' means all. */
+/** The facility picked in the header, sent with every request. '' means all. Screens re-render when it changes. */
+const facilityWatchers = new Set();
 export const facility = {
   get: () => localStorage.getItem('facility') ?? '',
-  set: (id) => (id ? localStorage.setItem('facility', String(id)) : localStorage.removeItem('facility')),
+  set: (id) => { if (id) localStorage.setItem('facility', String(id)); else localStorage.removeItem('facility'); facilityWatchers.forEach((fn) => fn()); },
+  subscribe: (fn) => { facilityWatchers.add(fn); return () => facilityWatchers.delete(fn); },
 };
+export const useFacility = () => useSyncExternalStore(facility.subscribe, facility.get);
 
 async function request(method, path, body, headers = {}) {
   let res;
@@ -44,7 +48,7 @@ async function kept(path) {
 }
 
 /** Reads an API path. Pass a falsy path to skip. */
-export const useApi = (path, options) => useQuery({ queryKey: [path, facility.get()], queryFn: () => (KEEP.has(path) ? kept(path) : api.get(path)), enabled: Boolean(path), placeholderData: keepPreviousData, ...options });
+export const useApi = (path, options) => useQuery({ queryKey: [path, useFacility()], queryFn: () => (KEEP.has(path) ? kept(path) : api.get(path)), enabled: Boolean(path), placeholderData: keepPreviousData, ...options });
 
 /** Runs a change, shows the result and refreshes every open view. */
 export function useAct(fn, { onDone, quiet } = {}) {

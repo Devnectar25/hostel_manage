@@ -1,20 +1,20 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, ChevronRight, Download, X } from 'lucide-react';
+import { Activity, ArrowLeft, BedDouble, Boxes, ChevronRight, ClipboardCheck, ClipboardList, Download, FileBarChart, Hotel, Luggage, MessageCircleHeart, Package, ReceiptIndianRupee, ReceiptText, Scale, Siren, UsersRound, Wallet, WashingMachine, Zap, BookOpen, PiggyBank, CalendarX, Users, FileDown, FileUp, LogIn, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { Bars, ChartCard } from '../components/bars.jsx';
 import { TimeChart } from '../components/charts.jsx';
 import { ExportMenu } from '../components/ExportMenu.jsx';
 import { SearchBox, useFilters } from '../components/ResourceList.jsx';
-import { Button, Card, Dialog, Load, Note, PageHeader, Pager, PlainTable, Segmented, Stat, Stats, Status, PAGE_SIZE } from '../components/ui.jsx';
+import { Button, Card, Dialog, Empty, IconTile, Load, Note, PageHeader, Pager, PlainTable, Segmented, Stat, Stats, Status, PAGE_SIZE } from '../components/ui.jsx';
 import { download, facility, qs, useApi } from '../lib/api.js';
-import { addDays, date, dateTime, humanize, money, moneyShort, monthName, monthShort, monthStart, number, plural, shortDate, today } from '../lib/format.js';
+import { addDays, date, dateTime, humanize, isoDay, time, money, moneyShort, monthName, monthShort, monthStart, number, plural, shortDate, today } from '../lib/format.js';
 import { useSession } from '../lib/session.jsx';
 
 const PRESETS = [['month', 'This month', () => [monthStart(), today()]], ['30', 'Last 30 days', () => [addDays(today(), -29), today()]], ['90', 'Last 90 days', () => [addDays(today(), -89), today()]], ['365', 'Last year', () => [addDays(today(), -364), today()]], ['last', 'Last month', () => { const end = addDays(monthStart(), -1); return [monthStart(end), end]; }]];
 /** One date filter used above charts and reports. */
 export function Range({ value, onChange }) {
   const [from, to] = value; const on = PRESETS.find(([, , g]) => { const [a, b] = g(); return a === from && b === to; })?.[0];
-  return <div className="flex flex-wrap items-center gap-2"><Segmented label="Period" value={on} onChange={(k) => onChange(PRESETS.find((p) => p[0] === k)[2]())} options={PRESETS.map(([v, label]) => ({ value: v, label }))} /><input type="date" aria-label="From date" className="input w-40" value={from} max={to} onChange={(e) => e.target.value && onChange([e.target.value, to])} /><span className="text-soft">to</span><input type="date" aria-label="To date" className="input w-40" value={to} min={from} onChange={(e) => e.target.value && onChange([from, e.target.value])} /></div>;
+  return <div className="flex flex-wrap items-center gap-2 max-sm:w-full"><Segmented label="Period" value={on} onChange={(k) => onChange(PRESETS.find((p) => p[0] === k)[2]())} options={PRESETS.map(([v, label]) => ({ value: v, label }))} /><div className="flex items-center gap-2 max-sm:w-full"><input type="date" aria-label="From date" className="input w-40 max-sm:min-w-0 max-sm:flex-1" value={from} max={to} onChange={(e) => e.target.value && onChange([e.target.value, to])} /><span className="text-soft">to</span><input type="date" aria-label="To date" className="input w-40 max-sm:min-w-0 max-sm:flex-1" value={to} min={from} onChange={(e) => e.target.value && onChange([from, e.target.value])} /></div></div>;
 }
 
 const named = (rows, key, to) => rows.map((r) => ({ to: to?.(r), name: humanize(r.name), value: r[key], note: r.n && key !== 'n' ? plural(r.n, 'answer') : undefined }));
@@ -59,13 +59,39 @@ function TallyDialog({ onClose }) {
   return <Dialog title="Tally export" wide sub="Sales, receipts, deposits, credit notes and refunds as vouchers" onClose={onClose} footer={<><Button onClick={onClose}>Cancel</Button><Button kind="primary" icon={Download} onClick={() => { download(`/reports/tally${qs({ from: range[0], to: range[1] })}`); onClose(); }}>Download</Button></>}><Range value={range} onChange={setRange} /></Dialog>;
 }
 
+const REPORT_ICON = { resident_register: Users, occupancy: BedDouble, fee_collection: Wallet, outstanding: ReceiptIndianRupee, invoice_register: ReceiptText, day_book: BookOpen, deposits: PiggyBank, fines: ReceiptText, electricity: Zap, laundry: WashingMachine, attendance: ClipboardCheck, absentees: CalendarX, leave: Luggage, complaints: ClipboardList, visitors: UsersRound, parcels: Package, guesthouse: Hotel, guesthouse_occupancy: Hotel, inventory: Boxes, disciplinary: Scale, emergency: Siren, feedback: MessageCircleHeart, feedback_comments: MessageCircleHeart };
 export function Reports() {
-  const query = useApi('/reports'); const { can } = useSession(); const [q, setQ] = useState(''); const [tally, setTally] = useState(false);
+  const query = useApi('/reports'); const { can } = useSession(); const [f, set] = useFilters(); const q = f.q ?? ''; const [tally, setTally] = useState(false);
   return (
     <>
-      <PageHeader title="Reports" about="Open a report to filter it, then download it as Excel, PDF or CSV."><SearchBox value={q} onChange={setQ} placeholder="Find a report" />{can('billing', 'export') && <Button icon={Download} onClick={() => setTally(true)}>Tally export</Button>}</PageHeader>
-      <Load query={query}>{(list) => <Card flush><ul className="divide-y divide-line">{list.filter((r) => `${r.title} ${r.about}`.toLowerCase().includes(q.toLowerCase())).map((r) => <li key={r.key}><Link to={`/reports/${r.key}`} className="flex items-center gap-4 px-5 py-3.5 hover:bg-sunken/60"><span className="min-w-0 flex-1 lg:grid lg:grid-cols-[20rem_1fr]"><span className="block font-medium">{r.title}</span><span className="text-soft">{r.about}</span></span><ChevronRight className="size-4 text-faint" aria-hidden /></Link></li>)}</ul></Card>}</Load>
+      <PageHeader title="Reports" about="Open a report to filter it, then download it as Excel, PDF or CSV."><div className="flex w-full items-center gap-2 sm:w-auto"><div className="min-w-0 flex-1"><SearchBox value={q} onChange={(v) => set({ q: v })} placeholder="Find a report" /></div>{can('billing', 'export') && <Button icon={Download} className="shrink-0" onClick={() => setTally(true)}>Tally export</Button>}</div></PageHeader>
+      <Load query={query}>{(list) => {
+        const all = list.filter((r) => `${r.title} ${r.about}`.toLowerCase().includes(q.trim().toLowerCase())); const pages = Math.max(Math.ceil(all.length / PAGE_SIZE), 1); const page = Math.min(Number(f.page) || 1, pages); const rows = all.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+        return <Card flush>{!all.length ? <Empty title="No report matches">Try a different word.</Empty> : <ul className="divide-y divide-line">{rows.map((r) => <li key={r.key}><Link to={`/reports/${r.key}`} className="flex items-center gap-3.5 px-4 py-3.5 hover:bg-sunken/60 active:bg-sunken sm:px-5"><IconTile icon={REPORT_ICON[r.key] ?? FileBarChart} /><span className="min-w-0 flex-1 lg:grid lg:grid-cols-[20rem_1fr] lg:items-center"><span className="block font-semibold">{r.title}</span><span className="line-clamp-1 text-sm text-soft lg:text-[15px]">{r.about}</span></span><ChevronRight className="size-4 shrink-0 text-faint" aria-hidden /></Link></li>)}</ul>}<Pager page={page} size={PAGE_SIZE} total={all.length} onPage={(n) => { set({ page: n }); window.scrollTo({ top: 0 }); }} /></Card>;
+      }}</Load>
       {tally && <TallyDialog onClose={() => setTally(false)} />}
+    </>
+  );
+}
+
+/** Phones: report rows as cards, with the most telling column as the title. */
+const TITLE_KEYS = ['name', 'resident', 'title', 'customer', 'survey', 'room', 'number', 'question', 'type'];
+function ReportCards({ rows, columns, render }) {
+  const [page, setPage] = useState(1); const pages = Math.max(Math.ceil(rows.length / PAGE_SIZE), 1); const at = Math.min(page, pages); const list = rows.slice((at - 1) * PAGE_SIZE, at * PAGE_SIZE);
+  if (!rows.length) return <Card flush><Empty title="No records in this period" /></Card>;
+  const titleKey = TITLE_KEYS.find((k) => columns.some((c) => c.key === k)) ?? columns.find((c) => c.key !== 'facility')?.key; const dateCol = columns.find((c) => c.type === 'date' || c.type === 'datetime');
+  const used = new Set(['facility', 'status', titleKey, dateCol?.key]); const money = columns.filter((c) => c.type === 'money' && !used.has(c.key)); const tiles = columns.filter((c) => !used.has(c.key) && c.type !== 'money');
+  const has = (v) => v != null && v !== '';
+  return (
+    <>
+      <ul className="grid grid-cols-1 gap-3">{list.map((r) => { const t = tiles.filter((c) => has(r[c.key])); return (
+        <li key={r.id} className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-low">
+          <div className="flex items-start gap-3"><div className="min-w-0 flex-1"><p className="truncate text-[17px] leading-snug font-semibold">{has(r[titleKey]) ? render(columns.find((c) => c.key === titleKey), r) : '–'}</p><p className="mt-0.5 truncate text-sm text-soft">{[r.facility, dateCol && has(r[dateCol.key]) && render(dateCol, r)].filter(Boolean).reduce((a, b, i) => (i ? [a, ' · ', b] : [b]), [])}</p></div>{has(r.status) && columns.some((c) => c.key === 'status') && <Status value={r.status} />}</div>
+          {t.length > 0 && <div className="mt-3.5 grid grid-cols-2 gap-2">{t.map((c, i) => <div key={c.key} className={`min-w-0 rounded-xl bg-sunken/70 px-3 py-2 ${(c.key === 'description' || c.key === 'comment' || c.key === 'reason' || (t.length % 2 && i === t.length - 1)) ? 'col-span-2' : ''}`}><p className="text-xs text-faint">{c.label}</p><p className="mt-0.5 truncate text-sm font-medium">{render(c, r)}</p></div>)}</div>}
+          {money.length > 0 && <div className={`mt-3 grid gap-x-3 gap-y-2 border-t border-dashed border-line-strong pt-3 ${money.length === 1 ? 'grid-cols-1' : money.length === 2 ? 'grid-cols-2' : 'grid-cols-3'}`}>{money.map((c) => <div key={c.key} className={money.length === 1 ? 'flex items-center justify-between' : 'min-w-0'}><p className="truncate text-xs text-faint">{c.label}</p><p className={`num font-semibold ${money.length === 1 ? 'text-lg' : ''}`}>{render(c, r)}</p></div>)}</div>}
+        </li>
+      ); })}</ul>
+      {rows.length > PAGE_SIZE && <div className="mt-3 rounded-2xl border border-line bg-surface shadow-low [&>nav]:border-0"><Pager page={at} size={PAGE_SIZE} total={rows.length} onPage={(n) => { setPage(n); window.scrollTo({ top: 0 }); }} /></div>}
     </>
   );
 }
@@ -79,8 +105,8 @@ export function ReportPage() {
     <>
       <Button as={Link} to="/reports" kind="ghost" small icon={ArrowLeft} className="mb-2 -ml-3">All reports</Button>
       <PageHeader title={def?.title ?? 'Report'} about={def?.about}>{can('reports', 'export') && <ExportMenu path={(format) => `/reports/${key}/export${qs({ ...args, format })}`} />}</PageHeader>
-      <div className="mb-4 flex flex-wrap items-center gap-2">{range && <Range value={range} onChange={setRange} />}{optional && (range ? <Button small kind="ghost" icon={X} onClick={() => setRange(null)}>All dates</Button> : <Button onClick={() => setRange([monthStart(), today()])}>Filter by {def.period.toLowerCase()}</Button>)}{def?.statuses.length > 0 && <select aria-label="Status" className="input w-auto" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Status: all</option>{def.statuses.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}</select>}{blocks.data?.length > 1 && <select aria-label="Block" className="input w-auto" value={block} onChange={(e) => setBlock(e.target.value)}><option value="">Block: all</option>{blocks.data.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}</select>}</div>
-      <Load query={query}>{(r) => <Card flush><PlainTable paged empty="No records in this period" rows={r.rows.map((x, i) => ({ ...x, id: i }))} columns={r.columns.map((c) => ({ ...c, right: ['money', 'number', 'percent'].includes(c.type), show: (row) => (show[c.type] ? show[c.type](row[c.key]) : row[c.key]) }))} />{r.total > r.rows.length && <Note tone="plain" className="m-4">Showing the first {r.rows.length} of {number(r.total)} rows. Export to get them all.</Note>}</Card>}</Load>
+      <div className="mb-4 flex flex-wrap items-center gap-2">{range && <Range value={range} onChange={setRange} />}{optional && (range ? <Button small kind="ghost" icon={X} onClick={() => setRange(null)}>All dates</Button> : <Button className="max-sm:w-full" onClick={() => setRange([monthStart(), today()])}>Filter by {def.period.toLowerCase()}</Button>)}{def?.statuses.length > 0 && <select aria-label="Status" className="input w-auto max-sm:min-w-[40%] max-sm:flex-1" value={status} onChange={(e) => setStatus(e.target.value)}><option value="">Status: all</option>{def.statuses.map((s) => <option key={s} value={s}>{humanize(s)}</option>)}</select>}{blocks.data?.length > 1 && <select aria-label="Block" className="input w-auto max-sm:min-w-[40%] max-sm:flex-1" value={block} onChange={(e) => setBlock(e.target.value)}><option value="">Block: all</option>{blocks.data.map((b) => <option key={b.value} value={b.value}>{b.label}</option>)}</select>}</div>
+      <Load query={query}>{(r) => { const render = (c, row) => (show[c.type] ? show[c.type](row[c.key]) : row[c.key]); const rows = r.rows.map((x, i) => ({ ...x, id: x.id ?? `row${i}` })); return <><div className="sm:hidden"><ReportCards rows={rows} columns={r.columns} render={render} />{r.total > r.rows.length && <Note tone="plain" className="mt-3">Showing the first {r.rows.length} of {number(r.total)} rows. Export to get them all.</Note>}</div><Card flush className="max-sm:hidden"><PlainTable paged empty="No records in this period" rows={rows} columns={r.columns.map((c) => ({ ...c, right: ['money', 'number', 'percent'].includes(c.type), show: (row) => (show[c.type] ? show[c.type](row[c.key]) : row[c.key]) }))} />{r.total > r.rows.length && <Note tone="plain" className="m-4">Showing the first {r.rows.length} of {number(r.total)} rows. Export to get them all.</Note>}</Card></>; }}</Load>
     </>
   );
 }
@@ -90,13 +116,38 @@ function AuditDetail({ row, onClose }) {
   const before = JSON.parse(row.before ?? 'null') ?? {}; const after = JSON.parse(row.after ?? 'null') ?? {}; const keys = [...new Set([...Object.keys(before), ...Object.keys(after)])].filter((k) => readable(before[k]) !== readable(after[k]) && k !== 'updated_at');
   return <Dialog side title={humanize(row.action)} sub={`${row.user_name}, ${dateTime(row.at)}${row.ip ? `, from ${row.ip}` : ''}`} onClose={onClose}>{keys.length ? <div className="rounded-xl border border-line"><PlainTable rows={keys.map((id) => ({ id }))} columns={[{ key: 'id', label: 'Field', show: (r) => humanize(r.id) }, { key: 'b', label: 'Before', show: (r) => <span className="break-all text-soft">{readable(before[r.id])}</span> }, { key: 'a', label: 'After', show: (r) => <span className="break-all">{readable(after[r.id])}</span> }]} /></div> : <p className="text-soft">No field values were changed.</p>}</Dialog>;
 }
+/** What an audit action looks like in the phone feed. */
+const AUDIT_LOOK = [[/sign.?in|log.?in/, LogIn, 'brand'], [/sign.?out|log.?out/, LogOut, 'soft'], [/create|add/, Plus, 'good'], [/delete|remove/, Trash2, 'bad'], [/export|download/, FileDown, 'info'], [/import|upload/, FileUp, 'info'], [/update|edit|change/, Pencil, 'warn']];
+const LOOK_CLASS = { brand: 'bg-brand-wash text-brand-text', soft: 'bg-sunken text-soft', good: 'bg-good-wash text-good', bad: 'bg-bad-wash text-bad', info: 'bg-info-wash text-info', warn: 'bg-warn-wash text-warn' };
+const dayName = (v) => { const d = isoDay(v); const t = today(); return d === t ? 'Today' : d === addDays(t, -1) ? 'Yesterday' : date(v); };
+/** Phones: the log as a feed grouped by day. */
+function AuditFeed({ rows, onOpen }) {
+  if (!rows.length) return <Card flush><Empty title="No changes in this period" /></Card>;
+  const days = []; for (const r of rows) { const k = dayName(r.at); const last = days.at(-1); if (last?.[0] === k) last[1].push(r); else days.push([k, [r]]); }
+  return days.map(([k, list]) => (
+    <section key={k} className="mb-4">
+      <h2 className="mb-2 px-1 text-xs font-semibold tracking-wide text-faint uppercase">{k}</h2>
+      <ul className="divide-y divide-line overflow-hidden rounded-2xl border border-line bg-surface shadow-low">{list.map((r) => { const [, Icon, tone] = AUDIT_LOOK.find(([re]) => re.test(r.action)) ?? [null, Activity, 'soft']; return (
+        <li key={r.id}><button type="button" onClick={() => onOpen(r)} className="flex w-full items-center gap-3 px-4 py-3 text-left active:bg-sunken">
+          <span aria-hidden className={`grid size-10 shrink-0 place-items-center rounded-xl ${LOOK_CLASS[tone]}`}><Icon className="size-5" /></span>
+          <span className="min-w-0 flex-1">
+            <span className="flex items-baseline justify-between gap-2"><span className="truncate font-semibold">{humanize(r.action)}</span><span className="num shrink-0 text-xs text-faint">{time(r.at)}</span></span>
+            <span className="block truncate text-sm text-soft">{r.user_name ?? 'System'} · {humanize(r.entity)}{r.entity_id ? ` #${r.entity_id}` : ''}</span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-faint" aria-hidden />
+        </button></li>
+      ); })}</ul>
+    </section>
+  ));
+}
+
 export function Audit() {
   const [f, set] = useFilters(); const { from = addDays(today(), -30), to = today(), q = '', page = 1 } = f; const query = useApi(`/audit${qs({ from, to, q, page, size: PAGE_SIZE })}`); const [row, setRow] = useState(null); const { can } = useSession();
   return (
     <>
       <PageHeader title="Audit log" about="Who changed what, and when. Entries cannot be edited or deleted.">{can('audit', 'export') && <ExportMenu path={(format) => `/audit/export${qs({ from, to, q, format })}`} />}</PageHeader>
       <div className="mb-4 flex flex-wrap gap-2"><SearchBox value={q} onChange={(v) => set({ q: v })} placeholder="Search person or action" /><Range value={[from, to]} onChange={([a, b]) => set({ from: a, to: b })} /></div>
-      <Load query={query}>{(d) => <Card flush><PlainTable empty="No changes in this period" rows={d.rows} columns={[{ key: 'at', label: 'Time', show: (r) => <span className="whitespace-nowrap">{dateTime(r.at)}</span> }, { key: 'user_name', label: 'Person' }, { key: 'action', label: 'Action', show: (r) => humanize(r.action) }, { key: 'entity', label: 'Record', show: (r) => `${humanize(r.entity)}${r.entity_id ? ` #${r.entity_id}` : ''}` }, { key: 'go', label: '', right: true, show: (r) => <Button small onClick={() => setRow(r)}>Details</Button> }]} /><Pager page={Number(page)} size={d.size} total={d.total} onPage={(p) => set({ page: p })} /></Card>}</Load>
+      <Load query={query}>{(d) => <><div className="sm:hidden"><AuditFeed rows={d.rows} onOpen={setRow} /><Pager page={Number(page)} size={d.size} total={d.total} onPage={(p) => set({ page: p })} /></div><Card flush className="max-sm:hidden"><PlainTable empty="No changes in this period" rows={d.rows} columns={[{ key: 'at', label: 'Time', show: (r) => <span className="whitespace-nowrap">{dateTime(r.at)}</span> }, { key: 'user_name', label: 'Person' }, { key: 'action', label: 'Action', show: (r) => humanize(r.action) }, { key: 'entity', label: 'Record', show: (r) => `${humanize(r.entity)}${r.entity_id ? ` #${r.entity_id}` : ''}` }, { key: 'go', label: '', right: true, show: (r) => <Button small onClick={() => setRow(r)}>Details</Button> }]} /><Pager page={Number(page)} size={d.size} total={d.total} onPage={(p) => set({ page: p })} /></Card></>}</Load>
       {row && <AuditDetail row={row} onClose={() => setRow(null)} />}
     </>
   );

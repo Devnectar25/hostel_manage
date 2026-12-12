@@ -24,7 +24,7 @@ export function AppSetup({ me, onDone }) {
   };
   const first = me.user?.name?.split(' ')[0];
   return createPortal(
-    <div className="setup fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-page pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+    <div className="setup fixed inset-0 z-[60] flex flex-col overflow-y-auto bg-page pt-(--sat) pb-(--sab)" role="dialog" aria-modal="true" aria-labelledby="setup-title">
       <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 pt-10 pb-6">
         <img src="/icon.svg" alt="" className="size-16 rounded-2xl shadow-pop" />
         <h1 id="setup-title" className="mt-7 text-[1.75rem] leading-tight">{first ? `Welcome, ${first}` : 'Welcome'}</h1>

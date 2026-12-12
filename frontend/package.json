@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node scripts/face-models.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/face-models.mjs",
     "build": "vite build",
-    "android:sync": "vite build && cap sync android",
-    "android:apk": "vite build && cap sync android && cd android && JAVA_HOME=${JAVA_HOME_21:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home} ./gradlew assembleDebug",
+    "android:sync": "npm run build && cap sync android",
+    "android:apk": "npm run build && cap sync android && cd android && JAVA_HOME=${JAVA_HOME_21:-/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home} ./gradlew assembleDebug",
     "android:open": "cap open android"
   },
   "dependencies": {
@@ -21,6 +23,7 @@
     "@capacitor/splash-screen": "^9.0.2",
     "@fontsource-variable/figtree": "^5.3.1",
     "@tanstack/react-query": "^5.108.7",
+    "@vladmandic/human": "3.3.6",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.90.0",
     "react": "^19.3.1",
@@ -31,6 +34,7 @@
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^9.2.0",
+    "@capacitor/ios": "^9.2.0",
     "@tailwindcss/vite": "^4.3.5",
     "@vitejs/plugin-react": "^6.3.1",
     "tailwindcss": "^4.3.5",

@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AirVent, BedDouble } from 'lucide-react';
+import { AirVent, Bath, BedDouble, MapPin, UsersRound } from 'lucide-react';
 import { BedBar, ChartCard } from '../components/bars.jsx';
 import { TimeChart } from '../components/charts.jsx';
 import { CreateDialog, RecordDrawer } from '../components/Record.jsx';
-import { Button, Card, Dialog, Empty, Load, PageHeader, PlainTable, RoomTag, Status, cx } from '../components/ui.jsx';
+import { Button, Card, Dialog, Empty, Load, PAGE_SIZE, PageHeader, Pager, PlainTable, RoomTag, Status, cx } from '../components/ui.jsx';
 import { useApi } from '../lib/api.js';
 import { date, humanize, money, monthName, monthShort, number } from '../lib/format.js';
 import { useSession } from '../lib/session.jsx';
@@ -79,15 +79,41 @@ export function OccupancySummary() {
   );
 }
 
-const pick = (label, value, set, options) => <select aria-label={label} className="input w-auto" value={value} onChange={(e) => set(e.target.value)}><option value="">{label}: any</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
+const pick = (label, value, set, options) => <select aria-label={label} className="input w-full min-w-0 sm:w-auto" value={value} onChange={(e) => set(e.target.value)}><option value="">{label}: any</option>{options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>;
 export function BedSearch() {
-  const { meta, can } = useSession(); const [q, setQ] = useState({ type: '', ac: '', gender: '', sharing: '', max: '' }); const [bed, setBed] = useState(null); const set = (k) => (v) => setQ({ ...q, [k]: v });
+  const { meta, can } = useSession(); const [q, setQ] = useState({ type: '', ac: '', gender: '', sharing: '', max: '' }); const [bed, setBed] = useState(null); const [page, setPage] = useState(1); const set = (k) => (v) => { setQ({ ...q, [k]: v }); setPage(1); }; const reserve = can('residents', 'create');
   const query = useApi(`/occupancy/search?${new URLSearchParams(q)}`); const types = (meta.waitlist?.fields.room_type.options ?? ['single', 'double', 'triple', 'dormitory']).map((t) => (typeof t === 'object' ? [t.value, t.label] : [t, humanize(t)]));
   return (
     <>
       <PageHeader title="Find a vacant bed" about="Useful when someone calls to ask what is free." />
-      <div className="mb-4 flex flex-wrap gap-2">{pick('Room type', q.type, set('type'), types)}{pick('AC', q.ac, set('ac'), [['1', 'AC'], ['0', 'Non-AC']])}{pick('Gender', q.gender, set('gender'), [['male', 'Male'], ['female', 'Female']])}{pick('Beds in room', q.sharing, set('sharing'), [1, 2, 3, 4, 5, 6, 8, 10].map((n) => [String(n), String(n)]))}<input type="number" min="0" className="input w-48" placeholder="Most rent per month (₹)" aria-label="Most rent per month in rupees" value={q.max} onChange={(e) => set('max')(e.target.value)} /></div>
-      <Card flush><Load query={query}>{(rows) => <PlainTable empty="No vacant bed matches this" rows={rows} columns={[{ key: 'bed', label: 'Bed', show: (r) => <RoomTag>{r.bed}</RoomTag> }, { key: 'facility', label: 'Facility', show: (r) => <>{r.facility}<span className="block text-sm text-soft">{r.block}, {r.floor}</span></> }, { key: 'type', label: 'Room', show: (r) => `${humanize(r.type)}, ${r.ac ? 'AC' : 'non-AC'}` }, { key: 'bath', label: 'Bathroom', show: (r) => humanize(r.bath) || '–' }, { key: 'sharing', label: 'Beds in room', right: true, show: (r) => number(r.sharing) }, { key: 'price', label: 'Per month from', right: true, show: (r) => (r.price ? money(Math.round(r.price)) : 'No fee plan') }, ...(can('residents', 'create') ? [{ key: 'go', label: '', right: true, show: (r) => <Button small onClick={() => setBed(r)}>Reserve</Button> }] : [])]} />}</Load></Card>
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">{pick('Room type', q.type, set('type'), types)}{pick('AC', q.ac, set('ac'), [['1', 'AC'], ['0', 'Non-AC']])}{pick('Gender', q.gender, set('gender'), [['male', 'Male'], ['female', 'Female']])}{pick('Beds', q.sharing, set('sharing'), [1, 2, 3, 4, 5, 6, 8, 10].map((n) => [String(n), `${n} in room`]))}<label className="relative col-span-2 sm:w-56"><span aria-hidden className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-soft">₹</span><input type="number" min="0" inputMode="numeric" className="input w-full pl-8" placeholder="Most rent per month" aria-label="Most rent per month in rupees" value={q.max} onChange={(e) => set('max')(e.target.value)} /></label></div>
+      <Load query={query}>{(all) => {
+        const pages = Math.max(Math.ceil(all.length / PAGE_SIZE), 1); const at = Math.min(page, pages); const rows = all.slice((at - 1) * PAGE_SIZE, at * PAGE_SIZE); const go = (n) => { setPage(n); window.scrollTo({ top: 0 }); };
+        if (!all.length) return <Card flush><Empty icon={BedDouble} title="No vacant bed matches this">Try fewer filters or a higher rent.</Empty></Card>;
+        return <>
+          <p className="mb-3 px-1 text-sm text-soft"><span className="num font-semibold text-ink">{number(all.length)}</span> {all.length === 1 ? 'bed is' : 'beds are'} free</p>
+          <ul className="grid grid-cols-1 gap-3 sm:hidden">{rows.map((r) => (
+            <li key={r.id} className="min-w-0 rounded-2xl border border-line bg-surface p-4 shadow-low">
+              <div className="flex items-start gap-3">
+                <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-2xl bg-brand-wash text-brand-text"><BedDouble className="size-6" /></span>
+                <div className="min-w-0 flex-1"><p className="text-[17px] leading-snug font-semibold">Bed {r.bed}</p><p className="mt-0.5 flex items-center gap-1 truncate text-sm text-soft"><MapPin className="size-3.5 shrink-0" aria-hidden />{r.facility}</p><p className="truncate text-sm text-faint">{r.block}, {r.floor}</p></div>
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-sunken px-2.5 text-xs font-medium">{humanize(r.type)}</span>
+                <span className={cx('inline-flex h-7 items-center gap-1.5 rounded-full px-2.5 text-xs font-medium', r.ac ? 'bg-info-wash text-info' : 'bg-sunken')}><AirVent className="size-3.5" aria-hidden />{r.ac ? 'AC' : 'Non-AC'}</span>
+                <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-sunken px-2.5 text-xs font-medium"><UsersRound className="size-3.5" aria-hidden />{number(r.sharing)} in room</span>
+                {r.bath && <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-sunken px-2.5 text-xs font-medium"><Bath className="size-3.5" aria-hidden />{humanize(r.bath)} bath</span>}
+              </div>
+              <div className="mt-3.5 flex items-center justify-between gap-3 border-t border-dashed border-line-strong pt-3.5">
+                <div className="min-w-0"><p className="text-xs text-faint">Per month from</p><p className="num text-lg font-semibold">{r.price ? money(Math.round(r.price)) : 'No fee plan'}</p></div>
+                {reserve && <Button kind="primary" onClick={() => setBed(r)}>Reserve</Button>}
+              </div>
+            </li>
+          ))}</ul>
+          {all.length > PAGE_SIZE && <div className="mt-3 rounded-2xl border border-line bg-surface shadow-low sm:hidden [&>nav]:border-0"><Pager page={at} size={PAGE_SIZE} total={all.length} onPage={go} /></div>}
+          <Card flush className="max-sm:hidden"><PlainTable rows={rows} columns={[{ key: 'bed', label: 'Bed', show: (r) => <RoomTag>{r.bed}</RoomTag> }, { key: 'facility', label: 'Facility', show: (r) => <>{r.facility}<span className="block text-sm text-soft">{r.block}, {r.floor}</span></> }, { key: 'type', label: 'Room', show: (r) => `${humanize(r.type)}, ${r.ac ? 'AC' : 'non-AC'}` }, { key: 'bath', label: 'Bathroom', show: (r) => humanize(r.bath) || '–' }, { key: 'sharing', label: 'Beds in room', right: true, show: (r) => number(r.sharing) }, { key: 'price', label: 'Per month from', right: true, show: (r) => (r.price ? money(Math.round(r.price)) : 'No fee plan') }, ...(reserve ? [{ key: 'go', label: '', right: true, show: (r) => <Button small onClick={() => setBed(r)}>Reserve</Button> }] : [])]} /><Pager page={at} size={PAGE_SIZE} total={all.length} onPage={go} /></Card>
+        </>;
+      }}</Load>
       {bed && <CreateDialog resource="bookings" initial={{ bed_id: bed.id }} onClose={() => setBed(null)} />}
     </>
   );
