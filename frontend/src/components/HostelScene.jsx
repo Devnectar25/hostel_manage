@@ -21,7 +21,7 @@ function Window({ x, y, kind, lit, balcony }) {
   );
 }
 const Tree = ({ x, y, k = 1 }) => <g transform={`translate(${x} ${y}) scale(${k})`}><path d="M-7 0c3-40 2-70 0-104h14c-3 34-2 64 2 104z" fill={v('trunk')} /><path d="M0-236c46-4 74 30 68 62 24 22 10 66-28 66-20 14-58 14-78 0-40 2-54-44-28-66-8-36 22-66 66-62z" fill={v('leaf')} /><path d="M4-236c44-2 70 30 64 62 24 22 10 66-28 66-12 8-28 11-42 10 46-14 58-92 6-138z" fill={v('leaf2')} /></g>;
-const Shirt = ({ x, fill, long }) => <path transform={`translate(${x} 236)`} d={long ? 'M0 0h22l2 40H14L11 14 8 40H-2z' : 'M4 0h14l10 8-5 8-4-3v24H3V13l-4 3-5-8z'} fill={fill} />;
+const SolarPanel = ({ x }) => <g transform={`translate(${x} 248)`}><path d="M10 36v8M50 36v8" stroke={v('rail')} strokeWidth="4" /><path d="M6 0h50l6 36H0z" fill={v('rail')} /><path d="M22 0l-2 36M40 0l2 36M3 18h56" stroke={v('glass')} strokeWidth="2" opacity=".7" /></g>;
 
 /** `view` crops the picture, for example for a banner. */
 export function HostelScene({ className, view = '0 0 900 1000', fit = 'xMidYMax slice' }) {
@@ -40,8 +40,7 @@ export function HostelScene({ className, view = '0 0 900 1000', fit = 'xMidYMax 
       <path d="M700 296l100 40v556H700z" fill={v('side')} />
       {[0, 1, 2, 3].map((f) => [724, 762].map((x, i) => <rect key={`${f}${x}`} x={x} y={352 + f * 105 + i * 10} width="20" height="56" fill={(f + i) % 3 ? v('glass') : v('lit')} />))}
       <path d="M276 232h112v66H276z" fill={v('side')} /><path d="M268 224h128v12H268z" fill={v('trim')} /><path d="M312 250h34v48h-34z" fill={v('glass')} />
-      <path d="M420 300v-72M548 300v-72" stroke={v('rail')} strokeWidth="5" /><path d="M420 232q64 12 128 0" stroke={v('rail')} strokeWidth="2" fill="none" />
-      <Shirt x={436} fill="#f4c453" /><Shirt x={472} fill={v('frame')} long /><Shirt x={510} fill={v('trim')} />
+      {[418, 488].map((x) => <SolarPanel key={x} x={x} />)}
       <path d="M588 298v-14h72v14" stroke={v('rail')} strokeWidth="5" fill="none" /><path d="M582 284v-64c0-10 84-10 84 0v64z" fill="#22302f" /><path d="M582 238h84M582 256h84M582 272h84" stroke="#3b4f4d" strokeWidth="4" /><path d="M598 214v-8h52v8z" fill="#22302f" />
       <path d="M230 300h470v592H230z" fill={v('wall')} /><path d="M640 300h60v592h-60z" fill={v('shade')} opacity=".45" />
       <path d="M220 292h490v26H220z" fill={v('trim')} /><path d="M220 318h490v6H220z" fill={v('shade')} />
