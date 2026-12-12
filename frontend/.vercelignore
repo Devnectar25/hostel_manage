@@ -1,2 +1,3 @@
-# Vercel only builds the website; the Android project is not needed there.
+# Vercel only builds the website; the native projects are not needed there.
 android
+ios

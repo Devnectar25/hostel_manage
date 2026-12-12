@@ -1,16 +1,17 @@
 // Details, workflow buttons and history for any record.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Trash2 } from 'lucide-react';
+import { History, Pencil, Trash2 } from 'lucide-react';
 import { isVisible } from '../../../shared/fields.js';
 import { api, useAct, useApi } from '../lib/api.js';
 import { dateTime, label } from '../lib/format.js';
+import { navFor, sectionOf } from '../lib/nav.js';
 import { useSession } from '../lib/session.jsx';
 import { toast } from '../lib/toast.js';
 import { FormDialog } from './Form.jsx';
 import { ACTION_SETUP, EXTRAS } from './extras.jsx';
 import { FileThumb } from './inputs.jsx';
-import { Avatar, Button, Confirm, Dialog, Load, Status, cx } from './ui.jsx';
+import { Avatar, Button, Confirm, Dialog, IconTile, Load, Status, cx } from './ui.jsx';
 import { Value } from './Value.jsx';
 
 export const formFields = (meta, editing) => Object.fromEntries(Object.entries(meta.fields).filter(([, x]) => (editing ? x.form && !x.create : x.form)));
@@ -54,14 +55,24 @@ export const Timeline = ({ path }) => (
         <p className="mt-0.5 text-sm text-faint">{r.user_name ?? 'System'}, {dateTime(r.at)}</p>
       </li>
     ))}</ol>
-  ) : <p className="text-soft">No activity recorded yet.</p>)}</Load>
+  ) : <p className="flex items-center gap-3 rounded-2xl bg-sunken/60 px-4 py-3.5 text-soft"><History className="size-5 shrink-0 text-faint" aria-hidden />No activity recorded yet.</p>)}</Load>
 );
 
 /** Label and value pairs for every filled field. */
-export function Details({ meta, row, skip = [] }) {
+/** `list` shows label and value on one line each, like a phone settings list; used in the record panel. */
+export function Details({ meta, row, skip = [], list }) {
   const { me } = useSession();
   const defs = { ...meta.fields, ...meta.computed };
   const show = Object.entries(defs).filter(([k, x]) => x.type !== 'json' && x.type !== 'password' && !skip.includes(k) && isVisible(x, row) && row[k] != null && row[k] !== '' && !(Array.isArray(row[k]) && !row[k].length) && !(x.type === 'bool' && !row[k]));
+  const wide = (x) => ['textarea', 'items', 'files', 'file', 'tags'].includes(x.type);
+  if (list) return (
+    <dl className="divide-y divide-line overflow-hidden rounded-2xl bg-sunken/60">
+      {row.facility_id__label && me.facilities.length > 1 && <div className="flex items-baseline justify-between gap-4 px-4 py-3"><dt className="shrink-0 text-soft">Facility</dt><dd className="min-w-0 text-right font-medium wrap-break-word">{row.facility_id__label}</dd></div>}
+      {show.map(([k, x]) => (wide(x)
+        ? <div key={k} className="px-4 py-3"><dt className="text-soft">{x.label}</dt><dd className="mt-1 wrap-break-word">{<Value def={x} name={k} row={row} />}</dd></div>
+        : <div key={k} className="flex items-baseline justify-between gap-4 px-4 py-3"><dt className="shrink-0 text-soft">{x.label}</dt><dd className="min-w-0 text-right font-medium wrap-break-word">{<Value def={x} name={k} row={row} />}</dd></div>))}
+    </dl>
+  );
   return (
     <dl className="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">
       {row.facility_id__label && me.facilities.length > 1 && <div><dt className="text-sm text-soft">Facility</dt><dd className="mt-0.5">{row.facility_id__label}</dd></div>}
@@ -86,19 +97,19 @@ export function CreateDialog({ resource, initial, onClose, onCreated, extra, fie
 
 /** Everything about one record, in a side panel. */
 export function RecordDrawer({ resource, id, onClose, onDeleted = onClose }) {
-  const meta = useSession().meta[resource]; const query = useApi(`/r/${resource}/${id}`, { placeholderData: undefined }); const row = query.data;
+  const session = useSession(); const meta = session.meta[resource]; const query = useApi(`/r/${resource}/${id}`, { placeholderData: undefined }); const row = query.data; const SectionIcon = sectionOf(navFor(session), `/r/${resource}`)?.icon;
   const [mode, setMode] = useState(null); const acts = useActions(resource, row ?? {}, () => {}); const Extra = EXTRAS[resource];
   const remove = useAct(() => api.del(`/r/${resource}/${id}`), { onDone: () => { toast(`${meta.title} deleted`); setMode(null); onDeleted(); } });
   const footer = row && (acts.list.length > 0 || row._edit || row._delete) && (
     <>{row._delete && <Button kind="danger" icon={Trash2} aria-label="Delete" title="Delete" onClick={() => setMode('delete')} />}{row._edit && Object.keys(formFields(meta, true)).length > 0 && <Button icon={Pencil} onClick={() => setMode('edit')}>Edit</Button>}{acts.buttons()}</>
   );
   return (
-    <Dialog side title={<span className="flex items-center gap-3">{row?.photo && <Avatar photo={row.photo} name={row._label} size="size-11" />}<span className="min-w-0">{row?._label ?? meta.title}</span></span>} sub={row?.status ? <span className="mt-1 flex flex-wrap items-center gap-2"><Status value={row.status} text={label(meta.fields.status, row.status)} /><span>{meta.title}</span></span> : meta.title} onClose={onClose} footer={footer}>
+    <Dialog side title={<span className="flex items-center gap-3">{row?.photo ? <Avatar photo={row.photo} name={row._label} size="size-11" /> : SectionIcon && <IconTile icon={SectionIcon} />}<span className="min-w-0">{row?._label ?? meta.title}</span></span>} sub={row?.status ? <span className="mt-1 flex flex-wrap items-center gap-2"><Status value={row.status} text={label(meta.fields.status, row.status)} /><span>{meta.title}</span></span> : meta.title} onClose={onClose} footer={footer}>
       <Load query={query}>{(r) => (
-        <div className="space-y-7">
+        <div className="space-y-6">
           {Extra && <Extra row={r} />}
-          <Details meta={meta} row={r} skip={['status', 'photo']} />
-          <section><h3 className="mb-3 text-base">History</h3><Timeline path={`/r/${resource}/${id}/activity`} /></section>
+          <section><h3 className="mb-2 px-1 text-xs font-semibold tracking-wide text-faint uppercase">Details</h3><Details list meta={meta} row={r} skip={['status', 'photo']} /></section>
+          <section><h3 className="mb-2 px-1 text-xs font-semibold tracking-wide text-faint uppercase">History</h3><Timeline path={`/r/${resource}/${id}/activity`} /></section>
         </div>
       )}</Load>
       {acts.dialog}

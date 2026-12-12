@@ -1,22 +1,24 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, CalendarCheck, ChevronRight, Coffee, Cookie, KeyRound, MapPin, Megaphone, MessageSquareHeart, Package, QrCode, ReceiptIndianRupee, Soup, TentTree, UserPlus, Utensils, Wrench } from 'lucide-react';
+import { ArrowRight, CalendarCheck, ChevronRight, ClipboardList, Coffee, Cookie, Luggage, MapPin, Megaphone, MessageSquareHeart, Package, QrCode, ReceiptIndianRupee, Soup, UserPlus, UsersRound, Utensils } from 'lucide-react';
 import { HostelScene } from '../../components/HostelScene.jsx';
 import { Qr } from '../../components/extras.jsx';
 import { CameraDialog } from '../../components/inputs.jsx';
+import { FaceCheckIn } from '../../components/FaceCheckIn.jsx';
 import { Button, Card, Dialog, IconTile, Load, Note, RoomTag, cx } from '../../components/ui.jsx';
 import { api, upload, useAct, useApi } from '../../lib/api.js';
 import { date, humanize, money, plural, toLocalInput, today } from '../../lib/format.js';
 import { position } from '../../lib/position.js';
 import { useSession } from '../../lib/session.jsx';
 import { Dishes } from '../Food.jsx';
-import { useClient, useMenu } from './ClientShell.jsx';
+import { AppIcon, useClient, useMenu } from './ClientShell.jsx';
 
-/** Marks attendance from inside the hostel (location, and a selfie if the hostel asks for one). */
-function CheckIn({ call, selfie }) {
-  const [camera, setCamera] = useState(false);
+/** Marks attendance from inside the hostel: location, and a live face check or a selfie if the hostel asks for one. */
+function CheckIn({ call, selfie, face, faceRegistered }) {
+  const [camera, setCamera] = useState(false); const [faceCheck, setFaceCheck] = useState(false);
+  if (face && !faceRegistered) return <Note title={`${call.name} is open`}>Your face is not registered for check-in yet. Ask the warden to register it, or to mark you present.</Note>;
   const go = useAct(async (photo) => { const p = await position(10_000); if (!p) throw new Error('Allow location access to check in'); const id = photo && (await upload(photo)).id; return api.post('/attendance/check-in', { ...p, selfie: id }); }, {});
-  return <Note title={`${call.name} is open`} action={<Button kind="primary" icon={MapPin} busy={go.isPending} onClick={() => (selfie ? setCamera(true) : go.mutate())}>I am here</Button>}>Mark yourself present while you are in the hostel.{camera && <CameraDialog front title="Take a selfie to check in" onClose={() => setCamera(false)} onPhoto={(f) => { setCamera(false); go.mutate(f); }} />}</Note>;
+  return <Note title={`${call.name} is open`} action={<Button kind="primary" icon={MapPin} busy={go.isPending} onClick={() => (face ? setFaceCheck(true) : selfie ? setCamera(true) : go.mutate())}>I am here</Button>}>Mark yourself present while you are in the hostel.{faceCheck && <FaceCheckIn onClose={() => setFaceCheck(false)} />}{camera && <CameraDialog front title="Take a selfie to check in" onClose={() => setCamera(false)} onPhoto={(f) => { setCamera(false); go.mutate(f); }} />}</Note>;
 }
 
 /** Meal being served now or coming next, so it can be marked. Times look like "07:30 – 09:30". */
@@ -30,9 +32,9 @@ export function ClientHome() {
   return (
     <Load query={query}>{(h) => {
       const c = h.counts; const late = h.next_due?.due_date < today(); const meal = nextMeal(h.menu);
-      const waiting = [c.leaves > 0 && parent && ['/leave', TentTree, `${plural(c.leaves, 'leave request')} for you to approve`, 'warn'], c.visitors > 0 && !parent && ['/visitors', KeyRound, `${plural(c.visitors, 'visitor')} waiting at the gate`, 'warn'], c.parcels > 0 && ['/parcels', Package, `${plural(c.parcels, 'parcel')} to collect`, 'info'], c.notices > 0 && ['/notices', Megaphone, plural(c.notices, 'unread notice'), 'info'], c.complaints > 0 && ['/complaints', Wrench, `${plural(c.complaints, 'complaint')} in progress`, 'brand'], h.surveys > 0 && ['/feedback', MessageSquareHeart, 'Your feedback is wanted', 'brand']].filter(Boolean);
+      const waiting = [c.leaves > 0 && parent && ['/leave', Luggage, `${plural(c.leaves, 'leave request')} for you to approve`, 'warn'], c.visitors > 0 && !parent && ['/visitors', UsersRound, `${plural(c.visitors, 'visitor')} waiting at the gate`, 'warn'], c.parcels > 0 && ['/parcels', Package, `${plural(c.parcels, 'parcel')} to collect`, 'info'], c.notices > 0 && ['/notices', Megaphone, plural(c.notices, 'unread notice'), 'info'], c.complaints > 0 && ['/complaints', ClipboardList, `${plural(c.complaints, 'complaint')} in progress`, 'brand'], h.surveys > 0 && ['/feedback', MessageSquareHeart, 'Your feedback is wanted', 'brand']].filter(Boolean);
       const actions = [
-        may('complaints') && !parent && { icon: Wrench, label: 'Raise complaint', to: '/complaints?new=1' }, meta.leaves && { icon: TentTree, label: parent ? 'Leave requests' : 'Apply for leave', to: parent ? '/leave' : '/leave?new=1' },
+        may('complaints') && !parent && { icon: ClipboardList, label: 'Raise complaint', to: '/complaints?new=1' }, meta.leaves && { icon: Luggage, label: parent ? 'Leave requests' : 'Apply for leave', to: parent ? '/leave' : '/leave?new=1' },
         may('visitors') && { icon: UserPlus, label: 'Invite visitor', to: '/visitors?new=1' }, h.qr && { icon: QrCode, label: 'Show my ID', as: 'button', type: 'button', onClick: () => setQr(true) },
         parent && { icon: CalendarCheck, label: 'Attendance', to: '/attendance' }, parent && { icon: ReceiptIndianRupee, label: 'Bills and receipts', to: '/pay' }, parent && { icon: Megaphone, label: 'Notices', to: '/notices' },
       ].filter(Boolean).slice(0, 4);
@@ -49,7 +51,7 @@ export function ClientHome() {
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3"><Link to={h.balance > 0 ? '/pay?now=1' : '/pay'} className="inline-flex h-11 items-center gap-2 rounded-lg btn-brand px-5 font-semibold text-on-brand hover:brightness-110">{h.balance > 0 ? 'Pay now' : 'See account'}<ArrowRight className="size-4" aria-hidden /></Link>{h.next_due && h.balance > 0 && <span className={late ? 'font-semibold text-bad' : 'text-side-soft'}>{late ? 'Was due' : 'Due'} on {date(h.next_due.due_date)}</span>}</div>
             </div>
           </section>
-          {h.roll_call && !h.roll_call.status && !parent && h.checkin.app && <CheckIn call={h.roll_call} selfie={h.checkin.selfie} />}
+          {h.roll_call && !h.roll_call.status && !parent && h.checkin.app && <CheckIn call={h.roll_call} selfie={h.checkin.selfie} face={h.checkin.face} faceRegistered={h.checkin.face_registered} />}
           {h.stay && !h.stay.agreement_at && !parent && <Note tone="warn" title="Please accept the hostel rules" action={<Button as={Link} to="/profile">Read and accept</Button>}>It takes a minute and needs a code sent to your mobile.</Note>}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{actions.map((x) => <Action key={x.label} {...x} />)}</div>
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
@@ -65,5 +67,5 @@ export function ClientHome() {
 
 export function More() {
   const bottom = new Set(['/', '/pay', '/complaints', '/notices']); const groups = useMenu().map((g) => ({ ...g, items: g.items.filter(([to]) => !bottom.has(to)) }));
-  return <><h1 className="mb-4 text-2xl">More</h1><div className="space-y-5">{groups.map((g, i) => <section key={i}>{g.title && <h2 className="mb-2 text-[15px] text-soft">{g.title}</h2>}<ul className="divide-y divide-line rounded-2xl border border-line bg-surface shadow-low">{g.items.map(([to, label, Icon]) => <li key={to}><Link to={to} className="flex items-center gap-3.5 px-4 py-3 font-medium"><IconTile icon={Icon} /><span className="flex-1">{label}</span><ChevronRight className="size-4 text-faint" aria-hidden /></Link></li>)}</ul></section>)}</div></>;
+  return <><h1 className="mb-4 text-2xl">More</h1><div className="space-y-5">{groups.map((g, i) => <section key={i}>{g.title && <h2 className="mb-2 text-[15px] text-soft">{g.title}</h2>}<ul className="divide-y divide-line rounded-2xl border border-line bg-surface shadow-low">{g.items.map(([to, label]) => <li key={to}><Link to={to} className="flex items-center gap-3.5 px-4 py-2.5 font-medium active:bg-sunken"><AppIcon path={to} /><span className="flex-1">{label}</span><ChevronRight className="size-4 text-faint" aria-hidden /></Link></li>)}</ul></section>)}</div></>;
 }

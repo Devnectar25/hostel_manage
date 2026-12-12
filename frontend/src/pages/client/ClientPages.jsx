@@ -1,25 +1,26 @@
 // Resident and parent pages. Most are one generic list with a short description of each row.
 import { useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BadgeIndianRupee, BedDouble, CalendarClock, Clock, CreditCard, DoorOpen, FileText, Gavel, Hourglass, IndianRupee, MapPin, Package, Pencil, Phone, Plus, ReceiptIndianRupee, RotateCcw, ShieldAlert, Shirt, Star, TentTree, Ticket, Users, UtensilsCrossed, Wrench } from 'lucide-react';
+import { BadgeCheck, BadgeIndianRupee, BedDouble, Briefcase, Building2, Cake, CalendarClock, ChevronRight, ChevronUp, ClipboardList, Clock, CreditCard, DoorOpen, FileText, Gavel, HeartPulse, Hourglass, IdCard, IndianRupee, Luggage, Mail, MapPin, Package, Pencil, Phone, Plus, ReceiptIndianRupee, RotateCcw, Settings, ShieldAlert, ShieldCheck, Star, Stethoscope, Ticket, UserRound, Users, Utensils, UtensilsCrossed, WashingMachine } from 'lucide-react';
 import { f } from '../../../../shared/fields.js';
 import { FormDialog } from '../../components/Form.jsx';
 import { NoticeDialog, NoticeItems } from '../../components/NoticeItems.jsx';
 import { CreateDialog, Details, EditDialog, RecordDrawer, useActions } from '../../components/Record.jsx';
 import { useFilters } from '../../components/ResourceList.jsx';
-import { Avatar, Button, Card, Dialog, Empty, Facts, IconTile, Load, Note, PageHeader as Header, Pager, RoomTag, Segmented, Status, Tabs, cx, PAGE_SIZE } from '../../components/ui.jsx';
-import { api, download, qs, refresh, useAct, useApi } from '../../lib/api.js';
-import { addDays, clock, date, dateTime, humanize, label, money, number, plural, shortDate, today } from '../../lib/format.js';
+import { Value } from '../../components/Value.jsx';
+import { Avatar, Button, Card, DayStrip, Dialog, Empty, Facts, IconTile, Load, Note, PageHeader as Header, Pager, RoomTag, Segmented, Status, Tabs, cx, PAGE_SIZE } from '../../components/ui.jsx';
+import { api, download, fileUrl, qs, refresh, useAct, useApi } from '../../lib/api.js';
+import { addDays, clock, date, dateTime, humanize, initials, label, money, number, plural, shortDate, today } from '../../lib/format.js';
 import { useSession } from '../../lib/session.jsx';
 import { toast } from '../../lib/toast.js';
 import { MonthGrid } from '../Attendance.jsx';
 import { WeekMenu } from '../Food.jsx';
 import { Ledger } from '../Resident.jsx';
-import { pageIcon, useClient } from './ClientShell.jsx';
+import { AppIcon, pageIcon, useClient } from './ClientShell.jsx';
 import { SosButton } from './Sos.jsx';
 
 /** Page title led by the same icon as the menu. */
-const PageHeader = (p) => <Header icon={pageIcon(useLocation().pathname)} {...p} />;
+const PageHeader = (p) => { const path = useLocation().pathname; return <Header tile={pageIcon(path) && <AppIcon path={path} large />} {...p} />; };
 
 /** Title and second line for each kind of record. */
 const LOOK = {
@@ -38,7 +39,7 @@ const LOOK = {
   allotments: [(r) => r.bed_id__label, (r) => `${date(r.start_date)} to ${r.end_date ? date(r.end_date) : 'now'}`], meal_skips: [(r) => `${humanize(r.meal)}, ${shortDate(r.date)}`, (r) => (r.from_leave ? 'Because of your leave' : '')], meal_ratings: [(r) => `${humanize(r.meal)}, ${shortDate(r.date)}`, (r) => [r.dish, r.comment].filter(Boolean).join(': ')],
   gate_logs: [(r) => (r.direction === 'out' ? 'Went out' : 'Came in'), (r) => dateTime(r.at)], issued_items: [(r) => r.item, (r) => [r.identifier, date(r.issued_on)].filter(Boolean).join(', ')], laundry_subscriptions: [(r) => r.plan_id__label, (r) => `Since ${date(r.created_at)}`],
 };
-const ICON = { complaints: Wrench, leaves: TentTree, parcels: Package, laundry_orders: Shirt, laundry_subscriptions: Shirt, amenity_bookings: Ticket, guest_bookings: BedDouble, fines: ShieldAlert, discipline: Gavel, invoices: ReceiptIndianRupee, payments: CreditCard, refunds: RotateCcw, mandates: CalendarClock, meal_skips: UtensilsCrossed, meal_ratings: Star, gate_logs: DoorOpen };
+const ICON = { complaints: ClipboardList, leaves: Luggage, parcels: Package, laundry_orders: WashingMachine, laundry_subscriptions: WashingMachine, amenity_bookings: Ticket, guest_bookings: BedDouble, fines: ShieldAlert, discipline: Gavel, invoices: ReceiptIndianRupee, payments: CreditCard, refunds: RotateCcw, mandates: CalendarClock, meal_skips: UtensilsCrossed, meal_ratings: Star, gate_logs: DoorOpen };
 const PEOPLE = new Set(['visitors', 'saved_visitors']);
 const AMOUNT = { invoices: (r) => money(r.total), payments: (r) => money(r.amount) };
 
@@ -104,10 +105,10 @@ export function Amenities() {
     <>
       <PageHeader title="Amenities" />
       {me.portal === 'resident' && <Card className="mb-5"><Load query={list}>{(d) => (a ? <>
-        <div className="mb-4 flex flex-wrap gap-2">{d.rows.map((x) => <button key={x.id} type="button" aria-pressed={x.id === a.id} onClick={() => setPick(x.id)} className={cx('rounded-lg border px-4 py-2.5 text-left', x.id === a.id ? 'border-brand-text bg-brand-wash' : 'border-line-strong hover:bg-sunken')}><span className="block font-medium">{x.name}</span><span className="text-sm text-soft">{x.price ? `${money(x.price)} per slot` : 'Free'}</span></button>)}</div>
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="group" aria-label="Day">{Array.from({ length: 7 }, (_, i) => addDays(today(), i)).map((x) => <button key={x} type="button" aria-pressed={x === day} onClick={() => setDay(x)} className={cx('rounded-lg border px-3 py-2 text-sm font-medium whitespace-nowrap', x === day ? 'border-brand-text bg-brand-wash' : 'border-line')}>{x === today() ? 'Today' : shortDate(x)}</button>)}</div>
+        <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">{d.rows.map((x) => <button key={x.id} type="button" aria-pressed={x.id === a.id} onClick={() => setPick(x.id)} className={cx('min-w-0 rounded-xl border px-3.5 py-2.5 text-left transition-transform active:scale-[0.98] sm:px-4', x.id === a.id ? 'border-brand-text bg-brand-wash ring-1 ring-brand-text' : 'border-line-strong hover:bg-sunken')}><span className="block font-medium">{x.name}</span><span className="text-sm text-soft">{x.price ? `${money(x.price)} per slot` : 'Free'}</span></button>)}</div>
+        <DayStrip days={Array.from({ length: 7 }, (_, i) => addDays(today(), i))} value={day} onChange={setDay} />
         {a.rules && <p className="mb-4 text-soft">{a.rules}</p>}
-        <Load query={slots}>{(s) => (s.some((x) => !x.past) ? <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-2">{s.filter((x) => !x.past).map((x) => <button key={x.slot} type="button" disabled={!x.left || x.mine || book.isPending} onClick={() => book.mutate(x.slot)} className={cx('rounded-lg border px-2 py-2.5 text-center', x.mine ? 'border-good bg-good-wash text-good' : x.left ? 'border-line-strong hover:border-brand-text hover:bg-brand-wash' : 'border-line bg-sunken text-faint')}><span className="num block font-medium">{clock(x.slot)}</span><span className="text-sm">{x.mine ? 'Booked' : x.left ? `${x.left} left` : 'Full'}</span></button>)}</div> : <p className="text-soft">No more slots on this day.</p>)}</Load>
+        <Load query={slots}>{(s) => (s.some((x) => !x.past) ? <div className="grid grid-cols-3 gap-2 sm:grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))]">{s.filter((x) => !x.past).map((x) => <button key={x.slot} type="button" disabled={!x.left || x.mine || book.isPending} onClick={() => book.mutate(x.slot)} className={cx('min-w-0 rounded-xl border px-1.5 py-2 text-center transition-transform active:scale-[0.97] sm:px-2 sm:py-2.5', x.mine ? 'border-good bg-good-wash text-good' : x.left ? 'border-line-strong hover:border-brand-text hover:bg-brand-wash' : 'border-line bg-sunken text-faint')}><span className="num block text-[15px] font-medium">{clock(x.slot)}</span><span className="text-xs sm:text-sm">{x.mine ? 'Booked' : x.left ? `${x.left} left` : 'Full'}</span></button>)}</div> : <p className="text-soft">No more slots on this day.</p>)}</Load>
       </> : <Empty title="Nothing to book right now" />)}</Load></Card>}
       <ClientList title="My bookings" create={false} resource="amenity_bookings" empty="No bookings yet" />
     </>
@@ -141,7 +142,15 @@ export function Notices() {
 }
 export function Suggestions() {
   const { id } = useClient(); const { meta } = useSession(); const list = useApi('/r/suggestions?size=100'); const [making, setMaking] = useState(false); const vote = useAct((x) => api.post(`/r/suggestions/${x}/vote`, {}));
-  return <><PageHeader title="Suggestions" about="Vote for ideas you like. The hostel replies to each one."><Button kind="primary" icon={Plus} onClick={() => setMaking(true)}>Suggest something</Button></PageHeader><Load query={list}>{(d) => (d.rows.length ? <ul className="space-y-3">{d.rows.map((s) => <li key={s.id} className="flex gap-4 rounded-xl border border-line bg-surface p-4"><button type="button" aria-label={`Vote for ${s.title}, ${s.votes} votes`} aria-pressed={Boolean(s.voted)} disabled={vote.isPending || !s._actions.includes('vote')} onClick={() => vote.mutate(s.id)} className={cx('grid h-14 w-12 shrink-0 place-items-center rounded-lg border font-semibold', s.voted ? 'border-brand-text bg-brand-wash text-brand-text' : 'border-line-strong hover:bg-sunken')}><span aria-hidden>▲</span><span className="num -mt-2">{s.votes}</span></button><div className="min-w-0 flex-1"><p className="flex flex-wrap items-center gap-x-3 gap-y-1 font-semibold">{s.title}<Status value={s.status} /></p>{s.details && <p className="mt-1 text-soft">{s.details}</p>}<p className="mt-1 text-sm text-faint">{humanize(s.category)}, by {s.by}</p>{s.response && <p className="mt-2 rounded-lg bg-sunken px-3 py-2"><strong>Reply:</strong> {s.response}</p>}</div></li>)}</ul> : <Card><Empty title="No suggestions yet">Be the first to share an idea.</Empty></Card>)}</Load>{making && meta.suggestions.can.create && <CreateDialog resource="suggestions" extra={{ resident_id: id }} onClose={() => setMaking(false)} />}</>;
+  return <><PageHeader title="Suggestions" about="Vote for ideas you like. The hostel replies to each one."><Button kind="primary" icon={Plus} onClick={() => setMaking(true)}>Suggest something</Button></PageHeader><Load query={list}>{(d) => (d.rows.length ? <ul className="space-y-3">{d.rows.map((s) => <li key={s.id} className="flex items-start gap-3.5 rounded-2xl border border-line bg-surface p-4 shadow-low">
+          <button type="button" aria-label={`Vote for ${s.title}, ${s.votes} votes`} aria-pressed={Boolean(s.voted)} disabled={vote.isPending || !s._actions.includes('vote')} onClick={() => vote.mutate(s.id)} className={cx('flex h-14 w-12 shrink-0 flex-col items-center justify-center rounded-xl border transition-transform active:scale-95 disabled:opacity-100', s.voted ? 'border-brand bg-brand text-on-brand' : 'border-line-strong text-brand-text hover:bg-sunken')}><ChevronUp className="size-5" strokeWidth={2.5} aria-hidden /><span className="num -mt-0.5 text-[15px] font-semibold">{s.votes}</span></button>
+          <div className="min-w-0 flex-1">
+            <Status value={s.status} /><h3 className="mt-1.5 text-base leading-snug">{s.title}</h3>
+            {s.details && <p className="mt-1 text-[15px] text-soft">{s.details}</p>}
+            <p className="mt-2 text-sm text-faint">{humanize(s.category)} · {s.by}</p>
+            {s.response && <p className="mt-3 rounded-xl bg-sunken px-3 py-2 text-[15px]"><strong>Reply:</strong> {s.response}</p>}
+          </div>
+        </li>)}</ul> : <Card><Empty title="No suggestions yet">Be the first to share an idea.</Empty></Card>)}</Load>{making && meta.suggestions.can.create && <CreateDialog resource="suggestions" extra={{ resident_id: id }} onClose={() => setMaking(false)} />}</>;
 }
 export function Feedback() {
   const list = useApi('/my/surveys'); const [open, setOpen] = useState(null); const s = open;
@@ -150,16 +159,75 @@ export function Feedback() {
 }
 
 /* ---------- profile, attendance, emergency ---------- */
+/** The resident's face check-in status, and deleting their face data (withdrawing consent). */
+function FaceStatus() {
+  const query = useApi('/face/me'); const [ask, setAsk] = useState(false);
+  const del = useAct(() => api.del('/face/me'), { onDone: () => setAsk(false) });
+  const d = query.data; if (!d || (!d.enabled && !d.registered)) return null;
+  return (
+    <Card title="Face check-in">
+      {d.registered ? <p>Your face is registered for check-in since {date(d.registered_at)}. It is kept as an encrypted template, not a photo, and is deleted when you leave.</p> : <p className="text-soft">Your face is not registered. Ask the warden if you want to check in with your face.</p>}
+      {d.registered && <Button className="mt-3" kind="danger" onClick={() => setAsk(true)}>Delete my face data</Button>}
+      {ask && <Dialog title="Delete your face data?" onClose={() => setAsk(false)} footer={<><Button onClick={() => setAsk(false)}>Keep it</Button><Button kind="danger-solid" busy={del.isPending} onClick={() => del.mutate()}>Delete</Button></>}><p className="text-soft">You will no longer be able to check in with your face. The warden will mark your attendance instead, and can register your face again if you ask.</p></Dialog>}
+    </Card>
+  );
+}
+
+/** Profile fields in groups: [field, icon, shorter label, field shown after the value]. */
+const PROFILE = [
+  ['Personal', [['gender', UserRound], ['dob', Cake], ['occupation', Briefcase], ['institute', Building2], ['food_pref', Utensils, 'Food']]],
+  ['Contact', [['phone', Phone], ['email', Mail], ['address', MapPin]]],
+  ['Parent or guardian', [['guardian_name', Users, 'Name', 'guardian_relation'], ['guardian_phone', Phone, 'Mobile'], ['guardian_email', Mail, 'Email']]],
+  ['Emergency contact', [['emergency_name', HeartPulse, 'Name', 'emergency_relation'], ['emergency_phone', Phone, 'Mobile']]],
+  ['Documents and checks', [['kyc_status', BadgeCheck], ['police_status', ShieldCheck], ['id_type', IdCard, 'ID proof', 'id_number'], ['id_docs', FileText]]],
+  ['Health', [['medical_notes', Stethoscope, 'Medical notes']]],
+];
+const filled = (v) => v != null && v !== '' && !(Array.isArray(v) && !v.length);
+
+function ProfileHero({ row: r, def }) {
+  const kyc = def.fields.kyc_status; const food = def.fields.food_pref;
+  return (
+    <section className="mb-5 overflow-hidden rounded-3xl border border-line bg-surface shadow-low">
+      <div aria-hidden className="h-20 bg-linear-to-br from-brand to-[color-mix(in_oklab,var(--brand)_55%,#7c3aed)]" />
+      <div className="-mt-11 flex flex-col items-center px-5 pb-5 text-center">
+        <span className="rounded-full bg-surface p-1">{r.photo ? <img src={fileUrl(r.photo)} alt="" className="size-20 rounded-full object-cover" /> : <span aria-hidden className="grid size-20 place-items-center rounded-full bg-brand-wash text-2xl font-semibold text-brand-text">{initials(r.name)}</span>}</span>
+        <h2 className="mt-2 text-xl leading-tight">{r.name}</h2>
+        <p className="mt-1.5 flex flex-wrap items-center justify-center gap-2 text-[15px] text-soft">{r.bed_id__label && <RoomTag>{r.bed_id__label}</RoomTag>}{r.facility_id__label}</p>
+        <div className="mt-3 flex flex-wrap justify-center gap-2">{kyc && filled(r.kyc_status) && <Status value={r.kyc_status} tone={kyc.tones?.[r.kyc_status]} text={`KYC ${label(kyc, r.kyc_status).toLowerCase()}`} />}{food && filled(r.food_pref) && <Status value="info" tone="info" text={label(food, r.food_pref)} />}</div>
+      </div>
+    </section>
+  );
+}
+
+function ProfileSections({ def, row }) {
+  const all = { ...def.fields, ...def.computed };
+  const groups = PROFILE.map(([title, items]) => [title, items.filter(([k]) => all[k] && filled(row[k]))]).filter(([, items]) => items.length);
+  const show = (k) => { const d = all[k]; const v = row[k]; return d.type === 'phone' ? <a href={`tel:+91${v}`} className="num">{v}</a> : d.type === 'email' ? <a href={`mailto:${v}`} className="break-all">{v}</a> : <Value def={d} name={k} row={row} />; };
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">{groups.map(([title, items]) => (
+      <section key={title}>
+        <h2 className="mb-2 px-1 text-[15px] text-soft">{title}</h2>
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface shadow-low">{items.map(([k, Icon, name, extra]) => (
+          <li key={k} className="flex items-center gap-3.5 px-4 py-3">
+            <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand-wash text-brand-text"><Icon className="size-[18px]" /></span>
+            <div className="min-w-0 flex-1"><p className="text-[13px] text-soft">{name ?? all[k].label}</p><div className="mt-0.5 font-medium wrap-break-word">{show(k)}{extra && filled(row[extra]) && <span className="font-normal text-soft"> · {all[extra]?.type === 'select' ? label(all[extra], row[extra]) : row[extra]}</span>}</div></div>
+          </li>))}</ul>
+      </section>))}</div>
+  );
+}
+
 export function Profile() {
   const { id } = useClient(); const { meta, me, has } = useSession(); const query = useApi(`/r/residents/${id}`); const stays = useApi(has('allotments') && `/r/allotments?f_resident_id=${id}`); const [edit, setEdit] = useState(false); const [view, setView] = useState(null); const stay = stays.data?.rows.find((s) => s.status === 'active'); const acts = useActions('allotments', stay ?? {});
   return (
     <>
       <PageHeader title={me.portal === 'parent' ? 'Child’s profile' : 'My profile'}>{query.data?._edit && <Button icon={Pencil} onClick={() => setEdit(true)}>Edit</Button>}</PageHeader>
+      <Load query={query}>{(r) => <ProfileHero row={r} def={meta.residents} />}</Load>
       <div className="space-y-5">
         {stay && <Card title="Stay" action={<Button small onClick={() => setView(stay.id)}>Details</Button>}><div className="flex flex-wrap items-center gap-x-6 gap-y-3"><RoomTag>{stay.bed_id__label}</RoomTag><span>{stay.fee_plan_id__label}</span><span className="text-soft">Since {date(stay.start_date)}</span>{stay.expected_exit && <Status tone="warn" value="notice" text={`Leaving ${date(stay.expected_exit)}`} />}{stay.agreement_at && <Status value="accepted" text="Rules accepted" />}</div>{acts.list.length > 0 && <div className="mt-4 flex flex-wrap gap-2">{acts.buttons()}</div>}{acts.dialog}</Card>}
-        <Load query={query}>{(r) => <Card title="Details"><Details meta={meta.residents} row={r} skip={['status', 'bed_id', 'balance']} /></Card>}</Load>
+        <Load query={query}>{(r) => <ProfileSections def={meta.residents} row={r} />}</Load>
         {has('issued_items') && <ClientList title="Items given to me" create={false} resource="issued_items" empty="Nothing issued" />}
-        <Link to="/account" className="inline-block py-2 font-medium text-brand-text">Account and sign out</Link>
+        {me.portal === 'resident' && <FaceStatus />}
+        <Link to="/account" className="flex items-center gap-3.5 rounded-2xl border border-line bg-surface px-4 py-3.5 font-medium shadow-low active:bg-sunken"><span className="grid size-9 place-items-center rounded-xl bg-sunken text-soft"><Settings className="size-[18px]" aria-hidden /></span><span className="flex-1">Account and sign out</span><ChevronRight className="size-4 text-faint" aria-hidden /></Link>
       </div>
       {edit && <EditDialog resource="residents" row={query.data} onClose={() => setEdit(false)} />}{view && <RecordDrawer resource="allotments" id={view} onClose={() => setView(null)} />}
     </>

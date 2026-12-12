@@ -11,7 +11,8 @@
   },
   "plugins": {
     "SystemBars": {
-      "insetsHandling": "native"
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
     },
     "SplashScreen": {
       "launchAutoHide": false,
@@ -22,5 +23,9 @@
       "smallIcon": "ic_stat_notify",
       "iconColor": "#1557c7"
     }
+  },
+  "backgroundColor": "#f6f8fb",
+  "ios": {
+    "allowsLinkPreview": false
   }
 }

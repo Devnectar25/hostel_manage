@@ -5,7 +5,7 @@ import { FileThumb, Rating } from './inputs.jsx';
 import { Badge, RoomTag, Status } from './ui.jsx';
 
 const None = () => <span className="text-faint">–</span>;
-const STATES = new Set(['status', 'kyc_status', 'priority', 'paid', 'police_status', 'condition']);
+export const STATES = new Set(['status', 'kyc_status', 'priority', 'paid', 'police_status', 'condition']);
 
 /** Name of a linked record when only its id is known. */
 export function RefName({ resource, id }) {

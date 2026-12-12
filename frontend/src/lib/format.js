@@ -10,6 +10,8 @@ const isoFmt = new Intl.DateTimeFormat('sv-SE', { timeZone: TZ, dateStyle: 'shor
 const day = (d) => new Date(d.length === 10 ? `${d}T12:00:00${OFFSET}` : d);
 
 export const today = () => isoFmt.format(new Date()).slice(0, 10);
+/** The hostel-time calendar day of a timestamp, as YYYY-MM-DD. */
+export const isoDay = (v) => isoFmt.format(new Date(v)).slice(0, 10);
 export const addDays = (d, n) => isoFmt.format(new Date(day(d).getTime() + n * 864e5)).slice(0, 10);
 export const monthStart = (d = today()) => `${d.slice(0, 7)}-01`;
 export const date = (v) => (v ? dateFmt.format(day(v)) : '');

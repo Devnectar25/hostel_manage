@@ -6,7 +6,8 @@ import { NavLink } from 'react-router-dom';
 import { dismiss, useToasts } from '../lib/toast.js';
 import { fileUrl } from '../lib/api.js';
 import { haptic, useBackClose } from '../lib/native.js';
-import { humanize, initials, number, tone as toneOf } from '../lib/format.js';
+import { setAppBar } from '../lib/appbar.js';
+import { humanize, initials, number, today, tone as toneOf } from '../lib/format.js';
 
 export const cx = (...c) => c.filter(Boolean).join(' ');
 
@@ -20,7 +21,7 @@ const BUTTON = {
 export function Button({ kind = 'plain', small, icon: Icon, busy, children, className, as: As = 'button', ...p }) {
   return (
     <As {...(As === 'button' ? { type: 'button', disabled: busy || p.disabled } : {})} {...p} aria-busy={busy || undefined}
-      className={cx('inline-flex shrink-0 items-center justify-center gap-2 rounded-lg font-semibold whitespace-nowrap transition-[background,filter] disabled:opacity-55', small ? 'h-9 px-3 text-sm' : 'h-[2.625rem] px-4 text-[15px]', !children && (small ? 'w-9 px-0' : 'w-[2.625rem] px-0'), BUTTON[kind], className)}>
+      className={cx('press inline-flex shrink-0 items-center justify-center gap-2 rounded-xl font-semibold whitespace-nowrap disabled:opacity-55', small ? 'h-9 px-3 text-sm' : 'h-[2.625rem] px-4 text-[15px]', !children && (small ? 'w-9 px-0' : 'w-[2.625rem] px-0'), BUTTON[kind], className)}>
       {busy ? <Loader2 className="size-4 animate-spin" aria-hidden /> : Icon && <Icon className="size-4 shrink-0" aria-hidden />}{children}
     </As>
   );
@@ -44,19 +45,34 @@ export const Card = ({ title, action, children, className, flush }) => (
     <div className={flush ? 'rounded-[inherit]' : cx('p-5', title && 'pt-3')}>{children}</div>
   </section>
 );
-export const PageHeader = ({ title, about, children, back, icon: Icon }) => (
-  <header className="mb-5 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-    <div className="flex min-w-0 items-center gap-4">{Icon && <IconTile icon={Icon} large />}<div className="min-w-0">{back}<h1 className="text-[1.65rem] leading-tight">{title}</h1>{about && <p className="mt-0.5 max-w-prose text-soft">{about}</p>}</div></div>
-    {children && <div className="no-print flex w-full flex-wrap items-center gap-2 sm:w-auto">{children}</div>}
-  </header>
-);
+export function PageHeader({ title, about, children, back, icon: Icon, tile }) {
+  const heading = useRef(null);
+  // When the large title scrolls under the top bar, the bar shows it instead (phones only; see Shell and ClientShell).
+  useEffect(() => {
+    const el = heading.current; if (!el || typeof title !== 'string' || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver(([e]) => setAppBar({ title, show: !e.isIntersecting && e.boundingClientRect.top < 80 }), { rootMargin: '-72px 0px 0px 0px' });
+    io.observe(el); return () => { io.disconnect(); setAppBar({ show: false }); };
+  }, [title]);
+  return (
+    <header className="mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 sm:items-end sm:gap-x-6">
+      <div className="flex min-w-0 items-center gap-4">{tile ?? (Icon && <IconTile icon={Icon} large />)}<div className="min-w-0">{back}<h1 ref={heading} className="text-[1.65rem] leading-tight">{title}</h1>{about && <p className="mt-0.5 max-w-prose text-soft">{about}</p>}</div></div>
+      {children && <div className="no-print flex flex-wrap items-center gap-2">{children}</div>}
+    </header>
+  );
+}
 export const Spinner = ({ text = 'Loading' }) => <div role="status" className="flex items-center justify-center gap-3 p-12 text-soft"><Loader2 className="size-5 animate-spin" aria-hidden />{text}</div>;
-export const Empty = ({ icon: Icon = Inbox, title, children, action }) => (
-  <div className="flex flex-col items-center px-6 py-14 text-center"><span className="mb-3 grid size-12 place-items-center rounded-full bg-brand-wash text-brand-text"><Icon className="size-5" aria-hidden /></span><p className="font-semibold">{title}</p>{children && <p className="mt-1 max-w-sm text-soft">{children}</p>}{action && <div className="mt-4">{action}</div>}</div>
+export const Empty = ({ icon: Icon = Inbox, title, children, action, tone = 'brand' }) => (
+  <div className="flex flex-col items-center px-6 py-12 text-center"><span className={cx('mb-4 grid size-14 place-items-center rounded-2xl', TILE[tone] ?? TILE.brand)}><Icon className="size-6" aria-hidden /></span><p className="text-[17px] font-semibold">{title}</p>{children && <p className="mt-1 max-w-sm text-soft">{children}</p>}{action && <div className="mt-5">{action}</div>}</div>
 );
-export const Problem = ({ error, retry }) => <Empty icon={AlertTriangle} title={error?.message ?? 'This could not be loaded'} action={retry && <Button small icon={RotateCw} onClick={() => retry()}>Try again</Button>} />;
+export const Problem = ({ error, retry }) => <Empty icon={AlertTriangle} tone="bad" title={error?.status === 0 ? 'No internet connection' : 'This could not be loaded'} action={retry && <Button icon={RotateCw} onClick={() => retry()}>Try again</Button>}>{error?.status === 0 ? 'Check your connection and try again.' : error?.message}</Empty>;
+/** Placeholder rows in the shape of a list while it loads. */
+export const Skeleton = ({ rows = 4 }) => (
+  <div role="status" aria-label="Loading" className="space-y-4 p-5">
+    {Array.from({ length: rows }, (_, i) => <div key={i} className="flex items-center gap-3"><span className="skeleton size-10 shrink-0 rounded-xl" /><span className="flex-1 space-y-2"><span className="skeleton block h-3.5" style={{ width: `${70 - i * 9}%` }} /><span className="skeleton block h-3 w-1/3" /></span></div>)}
+  </div>
+);
 /** Shows loading, error or content for a query. */
-export const Load = ({ query, children }) => (query.data !== undefined && query.data !== null ? children(query.data) : query.isError ? <Problem error={query.error} retry={query.refetch} /> : <Spinner />);
+export const Load = ({ query, children }) => (query.data !== undefined && query.data !== null ? children(query.data) : query.isError ? <Problem error={query.error} retry={query.refetch} /> : <Skeleton />);
 
 export const Note = ({ tone = 'info', title, children, action, className }) => <div className={cx('flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 text-[15px]', BADGE[tone], className)}><div className="min-w-0 flex-1 basis-60">{title && <p className="font-semibold">{title}</p>}{children && <div className={tone === 'plain' ? '' : 'text-ink/85'}>{children}</div>}</div>{action}</div>;
 
@@ -65,6 +81,7 @@ export const Stat = ({ label, value, note, tone, icon, part, to }) => {
   const As = to ? NavLink : 'div';
   return (
     <As {...(to ? { to } : {})} className={cx('flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 shadow-low', to && 'hover:border-brand-text')}>
+      {icon && <span className="mb-2.5 sm:hidden"><IconTile icon={icon} tone={tone} /></span>}
       <span className="flex items-start justify-between gap-2"><span className="min-w-0"><span className="block text-[15px] text-soft">{label}</span><span className={cx('mt-0.5 block text-2xl leading-tight font-semibold tracking-tight sm:text-[1.7rem]', tone === 'bad' && 'text-bad', tone === 'good' && 'text-good')}>{value}</span></span>{icon && <span className="max-sm:hidden"><IconTile icon={icon} tone={tone} /></span>}</span>
       {part != null && <span aria-hidden className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(Math.max(part, 0), 100)}%` }} /></span>}
       {note && <span className="mt-1.5 text-sm text-faint">{note}</span>}
@@ -76,34 +93,64 @@ export const Stats = ({ children }) => <div className="mb-5 grid grid-cols-2 gap
 
 export const Avatar = ({ name, photo, size = 'size-9' }) => (photo ? <img src={fileUrl(photo)} alt="" className={cx('shrink-0 rounded-full bg-sunken object-cover', size)} /> : <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full bg-brand-wash text-sm font-semibold text-brand-text', size)}>{initials(name)}</span>);
 
-const tabClass = (on) => cx('inline-flex items-center gap-2 border-b-2 px-3 py-3 text-[15px] font-medium whitespace-nowrap transition-colors', on ? 'border-brand-text text-brand-text' : 'border-transparent text-soft hover:text-ink');
+// Phones show tabs as an even grid of segments so every one is in view; wider screens use an underlined row.
+const tabClass = (on, span = '') => cx('inline-flex items-center gap-2 font-medium transition-[color,background-color,transform] sm:whitespace-nowrap', span,
+  'max-sm:min-h-9 max-sm:justify-center max-sm:rounded-lg max-sm:px-2 max-sm:py-1.5 max-sm:text-center max-sm:text-[13px] max-sm:leading-tight sm:border-b-2 sm:px-3 sm:py-3 sm:text-[15px] max-sm:active:scale-[0.97]',
+  on ? 'max-sm:bg-brand max-sm:text-on-brand max-sm:shadow-sm sm:border-brand-text sm:text-brand-text' : 'max-sm:text-soft sm:border-transparent sm:text-soft hover:text-ink');
+/** Phone grid of six columns: tabs share rows evenly and the last row stretches to fill. */
+const SPAN = { 2: 'max-sm:col-span-2', 3: 'max-sm:col-span-3', 6: 'max-sm:col-span-6' };
+const tabSpan = (i, n) => { const cols = n <= 3 ? n : n === 4 ? 2 : 3; const rem = n % cols; return SPAN[rem && i >= n - rem ? 6 / rem : 6 / cols]; };
+/** Seven days in one row that fits a phone: weekday, date and a dot on today. */
+export function DayStrip({ days, value, onChange, label = 'Day', className = 'mb-4' }) {
+  return (
+    <div role="tablist" aria-label={label} className={cx('grid grid-cols-7 gap-1.5', className)}>{days.map((iso) => { const d = new Date(`${iso}T00:00:00`); const on = iso === value; return (
+      <button key={iso} type="button" role="tab" aria-selected={on} onClick={() => onChange(iso)} className={cx('flex h-16 min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border text-sm transition-transform active:scale-[0.97]', on ? 'border-brand bg-brand text-on-brand shadow-sm' : 'border-line bg-surface text-soft hover:bg-sunken')}>
+        <span className="text-xs font-medium">{d.toLocaleDateString('en-IN', { weekday: 'short' })}</span><span className={cx('num text-lg leading-none font-semibold', !on && 'text-ink')}>{d.getDate()}</span>
+        <span aria-hidden className={cx('size-1 rounded-full', iso === today() ? (on ? 'bg-on-brand' : 'bg-brand') : 'bg-transparent')} />
+      </button>); })}</div>
+  );
+}
 /** One line of tabs. Arrows appear at an edge that hides more tabs, for people without touch or a sideways wheel. */
 function TabRow({ children, label, role, bar }) {
   const ref = useRef(null); const shown = useRef(null); const [more, setMore] = useState([false, false]);
-  const measure = () => { const r = ref.current; const next = [r.scrollLeft > 4, r.scrollLeft + r.clientWidth < r.scrollWidth - 4]; setMore((m) => (m[0] === next[0] && m[1] === next[1] ? m : next)); };
-  useEffect(() => { const el = ref.current.querySelector('[aria-current=page],[aria-selected=true]'); if (el && el !== shown.current) { shown.current = el; if (el.offsetLeft < ref.current.scrollLeft + 40 || el.offsetLeft + el.offsetWidth > ref.current.scrollLeft + ref.current.clientWidth - 40) ref.current.scrollLeft = el.offsetLeft - 56; } measure(); });
+  const measure = () => { const r = ref.current; if (!r) return; const next = [r.scrollLeft > 4, r.scrollLeft + r.clientWidth < r.scrollWidth - 4]; setMore((m) => (m[0] === next[0] && m[1] === next[1] ? m : next)); };
+  useEffect(() => { const el = ref.current?.querySelector('[aria-current=page],[aria-selected=true]'); if (el && el !== shown.current) { shown.current = el; if (el.offsetLeft < ref.current.scrollLeft + 40 || el.offsetLeft + el.offsetWidth > ref.current.scrollLeft + ref.current.clientWidth - 40) ref.current.scrollLeft = el.offsetLeft - 56; } measure(); });
   useEffect(() => { const o = new ResizeObserver(measure); o.observe(ref.current); return () => o.disconnect(); }, []);
-  const arrow = (on, side, Icon) => on && <button type="button" tabIndex={-1} aria-hidden onMouseDown={(e) => e.preventDefault()} onClick={() => ref.current.scrollBy({ left: side * ref.current.clientWidth * 0.7, behavior: 'smooth' })} className={cx('absolute inset-y-0 flex w-14 items-center text-soft hover:text-ink', side < 0 ? 'left-0 justify-start pl-1' : 'right-0 justify-end pr-1', bar ? (side < 0 ? 'bg-linear-to-r from-surface from-55% to-transparent' : 'bg-linear-to-l from-surface from-55% to-transparent') : (side < 0 ? 'bg-linear-to-r from-page from-55% to-transparent' : 'bg-linear-to-l from-page from-55% to-transparent'))}><Icon className="size-5" /></button>;
-  return <div className={cx('no-print relative mb-5 border-b border-line', bar && '-mx-4 -mt-6 mb-6 bg-surface px-1 lg:-mx-8 lg:px-5')}><div ref={ref} role={role} aria-label={label} onScroll={measure} className="relative flex overflow-x-auto overflow-y-hidden">{children}</div>{arrow(more[0], -1, ChevronLeft)}{arrow(more[1], 1, ChevronRight)}</div>;
+  const arrow = (on, side, Icon) => on && <button type="button" tabIndex={-1} aria-hidden onMouseDown={(e) => e.preventDefault()} onClick={() => ref.current.scrollBy({ left: side * ref.current.clientWidth * 0.7, behavior: 'smooth' })} className={cx('absolute inset-y-0 flex w-14 items-center text-soft hover:text-ink max-sm:hidden', side < 0 ? 'left-0 justify-start pl-1' : 'right-0 justify-end pr-1', bar ? (side < 0 ? 'bg-linear-to-r from-surface from-55% to-transparent' : 'bg-linear-to-l from-surface from-55% to-transparent') : (side < 0 ? 'bg-linear-to-r from-page from-55% to-transparent' : 'bg-linear-to-l from-page from-55% to-transparent'))}><Icon className="size-5" /></button>;
+  return <div className={cx('no-print relative sm:border-b sm:border-line', bar ? '-mx-4 -mt-6 mb-3 border-b sm:mb-6 border-line bg-surface px-4 py-3 sm:px-1 sm:py-0 lg:-mx-8 lg:px-5' : 'mb-5')}><div ref={ref} role={role} aria-label={label} onScroll={measure} className="relative flex max-sm:grid max-sm:grid-cols-6 max-sm:gap-1 max-sm:rounded-xl max-sm:bg-sunken max-sm:p-1 sm:overflow-x-auto sm:overflow-y-hidden">{children}</div>{arrow(more[0], -1, ChevronLeft)}{arrow(more[1], 1, ChevronRight)}</div>;
 }
 /** `bar` joins the tabs to the top bar of the page. */
-export const LinkTabs = ({ items, label = 'Section', bar }) => (items.length > 1 ? <nav><TabRow label={label} bar={bar}>{items.map((t) => <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => tabClass(isActive)}>{t.label}</NavLink>)}</TabRow></nav> : null);
-export const Tabs = ({ items, value, onChange, label }) => <TabRow role="tablist" label={label}>{items.map((t) => <button key={t.value} type="button" role="tab" aria-selected={t.value === value} onClick={() => onChange(t.value)} className={tabClass(t.value === value)}>{t.label}{t.count > 0 && <span className="num rounded-md bg-sunken px-1.5 text-[13px] text-soft">{number(t.count)}</span>}</button>)}</TabRow>;
-export const Segmented = ({ options, value, onChange, label, full }) => <div role="group" aria-label={label} className={cx('max-w-full gap-0.5 rounded-xl bg-sunken p-1', full ? 'flex' : 'inline-flex flex-wrap')}>{options.map((o) => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)} className={cx(full ? 'h-10 flex-1' : 'h-8', 'rounded-lg px-3 text-sm font-medium whitespace-nowrap', o.value === value ? 'bg-surface text-ink shadow-sm' : 'text-soft hover:text-ink')}>{o.label}</button>)}</div>;
+export const LinkTabs = ({ items, label = 'Section', bar }) => (items.length > 1 ? <nav><TabRow label={label} bar={bar}>{items.map((t, i) => <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => tabClass(isActive, tabSpan(i, items.length))}>{t.label}</NavLink>)}</TabRow></nav> : null);
+export const Tabs = ({ items, value, onChange, label }) => <TabRow role="tablist" label={label}>{items.map((t, i) => <button key={t.value} type="button" role="tab" aria-selected={t.value === value} onClick={() => onChange(t.value)} className={tabClass(t.value === value, tabSpan(i, items.length))}>{t.label}{t.count > 0 && <span className="num rounded-md bg-sunken px-1.5 text-[13px] text-soft">{number(t.count)}</span>}</button>)}</TabRow>;
+export const Segmented = ({ options, value, onChange, label, full }) => <div role="group" aria-label={label} className={cx('max-w-full gap-0.5 rounded-xl bg-sunken p-1', full ? 'flex' : 'inline-flex flex-wrap')}>{options.map((o) => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)} className={cx(full ? 'h-10 flex-1' : 'h-8', 'rounded-lg px-3 text-sm font-medium whitespace-nowrap', o.value === value ? 'bg-raised text-ink shadow-sm ring-1 ring-line' : 'text-soft hover:text-ink')}>{o.label}</button>)}</div>;
 
 /** Modal dialog. `side` slides in from the right for record details. */
 export function Dialog({ title, sub, onClose, children, footer, side, wide }) {
   const ref = useRef(null); const id = useId(); const close = useRef(onClose); close.current = onClose; const downOutside = useRef(false);
   useBackClose(true, () => close.current());
+  // On phones a dialog is a bottom sheet: drag its handle or header down to close it, like a native sheet.
+  const panel = useRef(null); const drag = useRef(null);
+  const onDown = (e) => {
+    if (side || window.innerWidth >= 640 || e.target.closest('button, a, input, select, textarea')) return;
+    drag.current = { y: e.clientY, dy: 0, t: performance.now() }; e.currentTarget.setPointerCapture?.(e.pointerId); panel.current.style.transition = 'none';
+  };
+  const onMove = (e) => { const d = drag.current; if (!d) return; d.dy = Math.max(0, e.clientY - d.y); panel.current.style.transform = `translateY(${d.dy}px)`; };
+  const onUp = () => {
+    const d = drag.current; if (!d) return; drag.current = null; const p = panel.current; p.style.transition = 'transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1)';
+    if (d.dy > 110 || (d.dy > 40 && d.dy / (performance.now() - d.t) > 0.6)) { p.style.transform = 'translateY(100%)'; haptic(); setTimeout(() => close.current(), 180); } else p.style.transform = '';
+  };
   useEffect(() => { const d = ref.current; if (!d.open) { d.showModal(); if (!d.querySelector('[autofocus]')) d.focus(); } document.documentElement.style.overflow = 'hidden'; return () => { if (document.querySelectorAll('dialog[open]').length <= 1) document.documentElement.style.overflow = ''; }; }, []);
   return createPortal(
     <dialog ref={ref} tabIndex={-1} aria-labelledby={id} onCancel={(e) => { e.preventDefault(); if (e.target === ref.current) close.current(); }}
       onMouseDown={(e) => { downOutside.current = e.target === ref.current; }} onClick={(e) => { if (e.target === ref.current && downOutside.current) close.current(); }}
       className={cx('fixed m-0 max-h-none max-w-none bg-transparent p-0 text-ink', side ? 'sheet top-0 right-0 left-auto h-dvh w-full sm:w-[min(40rem,94vw)]' : cx('pop inset-x-0 bottom-0 top-auto w-full sm:inset-0 sm:m-auto sm:h-fit', wide ? 'sm:w-[min(54rem,94vw)]' : 'sm:w-[min(33rem,94vw)]'))}>
-      <div className={cx('flex flex-col overflow-hidden bg-raised shadow-pop', side ? 'h-full pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] sm:rounded-l-2xl' : 'max-h-[92dvh] rounded-t-2xl pb-[env(safe-area-inset-bottom)] sm:rounded-2xl sm:pb-0')}>
-        <header className="flex items-start gap-3 border-b border-line px-5 py-3.5"><div className="min-w-0 flex-1 pt-1"><h2 id={id} className="text-lg leading-snug wrap-break-word">{title}</h2>{sub && <div className="mt-0.5 text-sm text-soft">{sub}</div>}</div><IconButton label="Close" icon={X} small onClick={() => onClose()} /></header>
+      <div ref={panel} className={cx('flex flex-col overflow-hidden bg-raised shadow-pop', side ? 'h-full pt-(--sat) pb-(--sab) sm:rounded-l-2xl' : 'max-h-[92dvh] rounded-t-3xl pb-(--sab) sm:rounded-2xl sm:pb-0')}>
+        <div className="touch-none sm:touch-auto" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+          {!side && <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden><span className="h-1.5 w-10 rounded-full bg-line-strong" /></div>}
+        <header className="flex items-start gap-3 border-b border-line px-5 py-3.5 max-sm:pt-2"><div className="min-w-0 flex-1 pt-1"><h2 id={id} className="text-lg leading-snug wrap-break-word">{title}</h2>{sub && <div className="mt-0.5 text-sm text-soft">{sub}</div>}</div><IconButton label="Close" icon={X} small onClick={() => onClose()} /></header>
+        </div>
         <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">{children}</div>
-        {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3.5">{footer}</footer>}
+        {footer && <footer className="flex flex-wrap justify-end gap-2 border-t border-line px-5 py-3.5 max-sm:*:flex-1">{footer}</footer>}
       </div>
     </dialog>, document.body);
 }
@@ -112,7 +159,15 @@ export const Confirm = ({ title, text, confirm = 'Confirm', danger, busy, onConf
 /** Small menu that opens under a button. */
 export function Menu({ button, children, label, align = 'right', className }) {
   const [open, setOpen] = useState(false); const ref = useRef(null); useBackClose(open, () => setOpen(false));
-  useEffect(() => { if (!open) return undefined; const off = (e) => { if (e.key === 'Escape' || (e.type === 'mousedown' && !ref.current?.contains(e.target))) setOpen(false); }; document.addEventListener('mousedown', off); document.addEventListener('keydown', off); return () => { document.removeEventListener('mousedown', off); document.removeEventListener('keydown', off); }; }, [open]);
+  // Closes on Escape, a tap or click outside, scrolling the page (not the menu itself) and resizing.
+  useEffect(() => {
+    if (!open) return undefined;
+    const outside = (e) => !ref.current?.contains(e.target);
+    const off = (e) => { if (e.type === 'keydown' ? e.key === 'Escape' : e.type === 'resize' || outside(e)) setOpen(false); };
+    const events = [['pointerdown', document], ['keydown', document], ['scroll', document, true], ['resize', window]];
+    events.forEach(([t, el, capture]) => el.addEventListener(t, off, capture));
+    return () => events.forEach(([t, el, capture]) => el.removeEventListener(t, off, capture));
+  }, [open]);
   return <div ref={ref} className={cx('relative', className)}>{button({ onClick: () => setOpen(!open), 'aria-expanded': open, 'aria-label': label })}{open && <div className={cx('absolute z-30 mt-1.5 min-w-52 rounded-xl border border-line bg-raised p-1.5 shadow-pop', align === 'right' ? 'right-0' : 'left-0')} onClick={() => setOpen(false)}>{children}</div>}</div>;
 }
 export const MenuItem = ({ icon: Icon, children, active, as: As = 'button', ...p }) => <As {...(As === 'button' ? { type: 'button' } : {})} {...p} className="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[15px] hover:bg-sunken">{Icon && <Icon className="size-4 text-soft" aria-hidden />}<span className="min-w-0 flex-1">{children}</span>{active && <Check className="size-4 text-brand-text" aria-hidden />}</As>;
@@ -142,7 +197,7 @@ export function Toasts() {
   const items = useToasts(); const ref = useRef(null);
   useEffect(() => { const el = ref.current; if (el?.matches(':popover-open')) el.hidePopover(); if (items.length) el?.showPopover(); }, [items]);
   const last = items.at(-1); useEffect(() => { if (last && last.tone !== 'info') haptic(last.tone === 'bad' ? 'error' : 'success'); }, [last]);
-  return <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(5rem_+_env(safe-area-inset-bottom))] m-0 mx-auto w-[min(26rem,92vw)] space-y-2 border-0 bg-transparent p-0 sm:bottom-6">{items.map((t) => <div key={t.id} className="flex items-start gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-ink shadow-pop">{t.tone === 'bad' ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden /> : t.tone === 'info' ? <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden /> : <Check className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />}<p className="min-w-0 flex-1 wrap-break-word">{t.text}</p><button type="button" aria-label="Dismiss" className="text-faint hover:text-ink" onClick={() => dismiss(t.id)}><X className="size-4" /></button></div>)}</div>;
+  return <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(5rem_+_var(--sab))] m-0 mx-auto w-[min(26rem,92vw)] space-y-2 border-0 bg-transparent p-0 sm:bottom-6">{items.map((t) => <div key={t.id} className="flex items-start gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-ink shadow-pop">{t.tone === 'bad' ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden /> : t.tone === 'info' ? <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden /> : <Check className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />}<p className="min-w-0 flex-1 wrap-break-word">{t.text}</p><button type="button" aria-label="Dismiss" className="text-faint hover:text-ink" onClick={() => dismiss(t.id)}><X className="size-4" /></button></div>)}</div>;
 }
 /** Simple static table for figures already loaded. */
 /**

@@ -2,18 +2,53 @@
 import { useEffect, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Building2, ChevronDown, LogOut, Menu as MenuIcon, Moon, Siren, Smartphone, Sun, SunMoon, UserRound, X } from 'lucide-react';
+import { Bell, Building2, Camera, CalendarDays, CheckCheck, ChevronDown, ClipboardCheck, ClipboardList, Gavel, IndianRupee, LogOut, Megaphone, Menu as MenuIcon, Moon, Package, ScanFace, Siren, Smartphone, Sparkles, Sun, UserRound, X } from 'lucide-react';
 import { api, fileUrl, useAct, useApi } from '../lib/api.js';
-import { addDays, ago, date, today } from '../lib/format.js';
+import { addDays, ago, date, initials, today } from '../lib/format.js';
 import { navFor, sectionOf } from '../lib/nav.js';
 import { haptic, isNative, notifyNew, openSetup, useBackClose } from '../lib/native.js';
+import { useAppBar } from '../lib/appbar.js';
 import { theme, useSession } from '../lib/session.jsx';
+import { Face, PhotoDialog } from './ProfilePhoto.jsx';
 import { QuickFind } from './QuickFind.jsx';
 import { SideNav } from './SideNav.jsx';
-import { Avatar, Button, Empty, IconButton, LinkTabs, Menu, MenuItem, cx } from './ui.jsx';
+import { Avatar, Button, Dialog, Empty, IconButton, IconTile, LinkTabs, Menu, MenuItem, cx } from './ui.jsx';
 
 export function Brand({ vendor, small }) {
   return <span className="flex min-w-0 items-center gap-2.5">{vendor?.logo ? <img src={fileUrl(vendor.logo)} alt="" className="size-8 rounded-lg object-contain" /> : <img src="/icon.svg" alt="" className="size-8 rounded-lg" />}<span className={cx('truncate font-semibold tracking-tight', small ? 'text-base' : 'text-[17px]')}>{vendor?.name ?? 'Hostel platform'}</span></span>;
+}
+
+/** Icon and colour for each kind of notification. */
+const LOOKS = [
+  [/^(invoice|payment|fine|refund|deposit)/, IndianRupee, 'good'], [/^complaint/, ClipboardList, 'brand'], [/^(leave|late_return|absent|stay)/, CalendarDays, 'info'],
+  [/^parcel/, Package, 'warn'], [/^(visitor|guest)/, UserRound, 'info'], [/^(sos|emergency)/, Siren, 'bad'], [/^(notice|survey|suggestion)/, Megaphone, 'brand'],
+  [/^face/, ScanFace, 'warn'], [/^disciplinary/, Gavel, 'bad'], [/^(laundry|amenity)/, Sparkles, 'info'], [/^(low_stock|approval|report)/, ClipboardCheck, 'brand'],
+];
+const lookOf = (n) => { const [, icon, tone] = LOOKS.find(([re]) => re.test(n.event ?? '')) ?? [null, Bell, 'brand']; return { icon, tone: n.urgent ? 'bad' : tone }; };
+const usePhone = () => { const q = '(max-width: 639px)'; const [on, setOn] = useState(() => matchMedia(q).matches); useEffect(() => { const m = matchMedia(q); const f = () => setOn(m.matches); m.addEventListener('change', f); return () => m.removeEventListener('change', f); }, []); return on; };
+
+function NotificationList({ rows, onOpen }) {
+  if (!rows) return null;
+  if (!rows.length) return <Empty icon={Bell} title="You are up to date">New messages from your hostel show here.</Empty>;
+  return (
+    <ul className="grid gap-1">
+      {rows.map((n) => {
+        const { icon, tone } = lookOf(n); const unread = !n.read_at;
+        return (
+          <li key={n.id}>
+            <button type="button" onClick={() => onOpen(n)} className={cx('flex w-full items-start gap-3 rounded-2xl p-3 text-left hover:bg-sunken', unread && 'bg-brand-wash/50')}>
+              <IconTile icon={icon} tone={tone} />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-baseline gap-2"><span className={cx('min-w-0 flex-1 text-[15px] leading-snug', unread ? 'font-semibold' : 'font-medium', n.urgent && 'text-bad')}>{n.title}</span><span className="shrink-0 text-xs text-faint">{ago(n.at)}</span></span>
+                <span className="mt-0.5 line-clamp-2 text-sm text-soft">{n.body}</span>
+              </span>
+              <span aria-label={unread ? 'Unread' : undefined} className={cx('mt-1.5 size-2 shrink-0 rounded-full', unread ? 'bg-brand' : 'bg-transparent')} />
+            </button>
+          </li>
+        );
+      })}
+    </ul>
+  );
 }
 
 export function NotificationBell({ onNavigate }) {
@@ -21,27 +56,32 @@ export function NotificationBell({ onNavigate }) {
   const { data } = useApi('/notifications', { refetchInterval: 30_000, refetchIntervalInBackground: isNative() }); const navigate = useNavigate();
   useEffect(() => { notifyNew(data?.rows); }, [data]);
   const read = useAct((ids) => api.post('/notifications/read', ids ? { ids } : {}), { quiet: true });
-  const unread = data?.unread ?? 0;
+  const unread = data?.unread ?? 0; const phone = usePhone(); const [sheet, setSheet] = useState(false);
+  const open = (n) => { setSheet(false); if (!n.read_at) read.mutate([n.id]); if (n.link) (onNavigate ?? navigate)(n.link); };
+  const label = unread ? `Notifications, ${unread} unread` : 'Notifications';
+  const bell = (p) => <button type="button" {...p} className="relative grid size-10 place-items-center rounded-lg text-soft hover:bg-sunken hover:text-ink"><Bell className="size-5" aria-hidden />{unread > 0 && <span className="num absolute top-1 right-0.5 grid min-w-4.5 place-items-center rounded-full bg-bad px-1 text-[11px] font-bold text-surface">{unread > 99 ? '99+' : unread}</span>}</button>;
+  const markAll = () => read.mutate();
+  // Phones get a bottom sheet; wider screens a dropdown under the bell.
+  if (phone) return <>
+    {bell({ onClick: () => { haptic(); setSheet(true); }, 'aria-label': label })}
+    {sheet && <Dialog title="Notifications" sub={unread ? `${unread} unread` : 'All caught up'} onClose={() => setSheet(false)} footer={unread > 0 && <Button icon={CheckCheck} onClick={markAll}>Mark all as read</Button>}><div className="-mx-3 -my-2"><NotificationList rows={data?.rows} onOpen={open} /></div></Dialog>}
+  </>;
   return (
-    <Menu label={unread ? `Notifications, ${unread} unread` : 'Notifications'} button={(p) => <button type="button" {...p} className="relative grid size-10 place-items-center rounded-lg text-soft hover:bg-sunken hover:text-ink"><Bell className="size-5" aria-hidden />{unread > 0 && <span className="num absolute top-1 right-0.5 grid min-w-4.5 place-items-center rounded-full bg-bad px-1 text-[11px] font-bold text-surface">{unread > 99 ? '99+' : unread}</span>}</button>}>
-      <div className="w-[min(23rem,86vw)]">
-        <div className="flex items-center justify-between px-3 py-1.5"><h2 className="text-base">Notifications</h2>{unread > 0 && <button type="button" className="text-sm font-medium text-brand-text" onClick={(e) => { e.stopPropagation(); read.mutate(); }}>Mark all read</button>}</div>
-        <ul className="max-h-[60dvh] overflow-y-auto">
-          {(data?.rows ?? []).map((n) => <li key={n.id}><button type="button" className={cx('flex w-full gap-3 rounded-lg px-3 py-2.5 text-left hover:bg-sunken', !n.read_at && 'bg-brand-wash')} onClick={() => { if (!n.read_at) read.mutate([n.id]); if (n.link) (onNavigate ?? navigate)(n.link); }}><span className="min-w-0 flex-1"><span className={cx('block font-medium', n.urgent && 'text-bad')}>{n.title}</span><span className="line-clamp-2 text-sm text-soft">{n.body}</span><span className="text-xs text-faint">{ago(n.at)}</span></span></button></li>)}
-          {data && !data.rows.length && <li><Empty icon={Bell} title="You are up to date" /></li>}
-        </ul>
+    <Menu label={label} button={bell}>
+      <div className="w-[24rem]">
+        <div className="flex items-center justify-between px-3 pt-1.5 pb-2"><h2 className="text-base">Notifications</h2>{unread > 0 && <button type="button" className="text-sm font-medium text-brand-text" onClick={(e) => { e.stopPropagation(); markAll(); }}>Mark all read</button>}</div>
+        <div className="max-h-[65dvh] overflow-y-auto"><NotificationList rows={data?.rows} onOpen={open} /></div>
       </div>
     </Menu>
   );
 }
 
 export function AccountMenu({ to = '/account' }) {
-  const { me, signOut } = useSession(); const [mode, setMode] = useState(theme.get());
-  const pick = (t) => { theme.set(t); setMode(t); };
+  const { me, signOut } = useSession();
   return (
-    <Menu label="Your account" button={(p) => <button type="button" {...p} className="rounded-full"><Avatar name={me.user.name} /></button>}>
+    <Menu label="Your account" button={(p) => <button type="button" {...p} className="rounded-full"><Avatar name={me.user.name} photo={me.user.photo} /></button>}>
       <div className="px-3 pt-1.5 pb-2.5"><p className="font-semibold">{me.user.name}</p><p className="text-sm text-soft">{me.role || (me.portal === 'platform' ? 'Platform owner' : me.portal === 'parent' ? 'Parent' : 'Resident')}</p></div>
-      <div className="mx-1 mb-1 grid grid-cols-3 gap-0.5 rounded-lg bg-sunken p-1" role="group" aria-label="Appearance">{[['system', SunMoon, 'Auto'], ['light', Sun, 'Light'], ['dark', Moon, 'Dark']].map(([t, Icon, name]) => <button key={t} type="button" aria-pressed={mode === t} title={name} onClick={(e) => { e.stopPropagation(); pick(t); }} className={cx('flex items-center justify-center gap-1.5 rounded-md py-1.5 text-sm', mode === t ? 'bg-surface font-medium shadow-sm' : 'text-soft')}><Icon className="size-4" aria-hidden />{name}</button>)}</div>
+      <div className="mx-1 mb-1"><ThemeSwitch /></div>
       <MenuItem as={Link} to={to} icon={UserRound}>Account and security</MenuItem>
       {isNative() && <MenuItem icon={Smartphone} onClick={openSetup}>App permissions</MenuItem>}
       <MenuItem icon={LogOut} onClick={signOut}>Sign out</MenuItem>
@@ -90,29 +130,63 @@ function TabBar({ nav, section, onMenu }) {
   const cell = 'flex h-16 flex-col items-center justify-center gap-1 text-xs font-medium';
   const pill = (on) => cx('grid h-8 w-14 place-items-center rounded-full transition-colors', on && 'bg-brand-wash');
   return (
-    <nav aria-label="Quick links" className="no-print fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] lg:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
+    <nav aria-label="Quick links" className="no-print fixed inset-x-0 bottom-0 z-20 grid border-t border-line bg-surface pb-(--sab) lg:hidden" style={{ gridTemplateColumns: `repeat(${tabs.length + 1}, minmax(0, 1fr))` }}>
       {tabs.map((i) => { const on = section?.label === i.label; const Icon = i.icon; return <Link key={i.label} to={i.tabs[0].to} onClick={() => haptic()} aria-current={on ? 'page' : undefined} className={cx(cell, on ? 'text-brand-text' : 'text-soft')}><span className={pill(on)}><Icon className="size-5" aria-hidden /></span>{i.label}</Link>; })}
       <button type="button" onClick={() => { haptic(); onMenu(); }} className={cx(cell, 'text-soft')}><span className={pill(false)}><MenuIcon className="size-5" aria-hidden /></span>Menu</button>
     </nav>
   );
 }
 
+/** Light or dark, with the one in use highlighted. Until someone picks, the app follows the phone. */
+function ThemeSwitch() {
+  const [mode, setMode] = useState(() => document.documentElement.dataset.theme ?? 'light');
+  return <div className="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="Appearance">{[['light', Sun, 'Light'], ['dark', Moon, 'Dark']].map(([t, Icon, name]) => <button key={t} type="button" aria-pressed={mode === t} onClick={(e) => { e.stopPropagation(); theme.set(t); setMode(t); haptic(); }} className={cx('flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium', mode === t ? 'bg-raised text-ink shadow-sm ring-1 ring-line' : 'text-soft hover:text-ink')}><Icon className="size-4" aria-hidden />{name}</button>)}</div>;
+}
+
+/** Phone menu: who is signed in, the sections as tiles, then appearance and sign out. */
+function Drawer({ groups, onClose }) {
+  const { me, signOut } = useSession(); const [photo, setPhoto] = useState(false); const staff = ['staff', 'platform'].includes(me.portal);
+  return (
+    <div className="fixed inset-0 z-40 lg:hidden">
+      <div className="drawer-fade absolute inset-0 bg-black/45" onClick={onClose} />
+      <aside aria-label="Menu" className="drawer-in absolute inset-y-0 left-0 flex w-[19rem] max-w-[86vw] flex-col overflow-hidden rounded-r-3xl bg-side text-side-ink shadow-pop">
+        <div className="relative bg-linear-to-br from-brand to-[color-mix(in_oklab,var(--brand)_55%,#7c3aed)] px-5 pt-[calc(var(--sat)_+_1rem)] pb-5 text-white">
+          <button type="button" aria-label="Close menu" onClick={onClose} className="absolute top-[calc(var(--sat)_+_0.75rem)] right-3 grid size-9 place-items-center rounded-full bg-white/15 hover:bg-white/25"><X className="size-5" aria-hidden /></button>
+          {staff ? <button type="button" onClick={() => setPhoto(true)} aria-label={me.user.photo ? 'Change profile photo' : 'Add a profile photo'} className="relative block rounded-full active:scale-95">
+            <Face name={me.user.name} photo={me.user.photo} className="size-16 bg-white/20 text-xl ring-2 ring-white/50" />
+            <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full bg-white text-brand shadow-md"><Camera className="size-3.5" /></span>
+          </button> : <Face name={me.user.name} photo={me.user.photo} className="size-14 bg-white/20 text-xl ring-2 ring-white/40" />}
+          <p className="mt-3 truncate text-lg font-semibold">{me.user.name}</p>
+          <p className="truncate text-sm text-white/80">{me.role || 'Staff'}{me.vendor?.name ? ` · ${me.vendor.name}` : ''}</p>
+        </div>
+        <SideNav groups={groups} tiles />
+        <div className="space-y-2 border-t border-side-line px-4 pt-3 pb-[calc(var(--sab)_+_0.75rem)]">
+          <ThemeSwitch />
+          <button type="button" onClick={signOut} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-medium text-bad hover:bg-bad-wash"><LogOut className="size-4" aria-hidden />Sign out</button>
+        </div>
+      </aside>
+      {photo && <PhotoDialog onClose={() => setPhoto(false)} />}
+    </div>
+  );
+}
+
 export function Shell({ children }) {
-  const session = useSession(); const { me } = session; const { pathname } = useLocation(); const [open, setOpen] = useState(false);
+  const session = useSession(); const { me } = session; const { pathname } = useLocation(); const [open, setOpen] = useState(false); const bar = useAppBar();
   const nav = navFor(session); const section = sectionOf(nav, pathname);
   useEffect(() => setOpen(false), [pathname]); useBackClose(open, () => setOpen(false));
-  const menu = <SideNav groups={nav.map((g) => ({ ...g, items: g.items.map((x) => ({ to: x.tabs[0].to, label: x.label, icon: x.icon, on: section?.label === x.label })) }))} />;
+  const groups = nav.map((g) => ({ ...g, items: g.items.map((x) => ({ to: x.tabs[0].to, label: x.label, icon: x.icon, on: section?.label === x.label })) }));
+  const menu = <SideNav groups={groups} />;
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-on-brand">Skip to content</a>
       <aside className="no-print sticky top-0 hidden h-dvh flex-col border-r border-side-line bg-side text-side-ink lg:flex"><Link to="/" className="flex h-16 items-center px-5"><Brand vendor={me.vendor} /></Link>{menu}</aside>
-      {open && <div className="fixed inset-0 z-40 lg:hidden"><div className="absolute inset-0 bg-black/45" onClick={() => setOpen(false)} /><aside className="absolute inset-y-0 left-0 flex w-72 max-w-[85vw] flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] bg-side text-side-ink shadow-pop"><div className="flex items-center justify-between py-3 pr-3 pl-5"><Brand vendor={me.vendor} /><IconButton className="text-side-soft hover:bg-side-on hover:text-side-ink" label="Close menu" icon={X} onClick={() => setOpen(false)} /></div>{menu}</aside></div>}
+      {open && <Drawer groups={groups} onClose={() => setOpen(false)} />}
       <div className="flex min-w-0 flex-col">
         <SosBanner /><SupportBanner /><SubscriptionBanner />
-        <header className="no-print sticky top-[env(safe-area-inset-top)] z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-3 lg:px-8">
-          <IconButton className="shrink-0 lg:hidden" label="Open menu" icon={MenuIcon} onClick={() => setOpen(true)} /><FacilityPicker /><span className="flex-1" /><QuickFind nav={nav} /><NotificationBell /><AccountMenu />
+        <header className="no-print sticky top-(--sat) z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-3 lg:px-8">
+          <IconButton className="shrink-0 lg:hidden" label="Open menu" icon={MenuIcon} onClick={() => setOpen(true)} />{bar.show && <span className="appbar-title min-w-0 flex-1 truncate text-[17px] font-semibold lg:hidden">{bar.title}</span>}<div className={cx('flex min-w-0', bar.show && 'max-lg:hidden')}><FacilityPicker /></div><span className={cx('flex-1', bar.show && 'max-lg:hidden')} /><QuickFind nav={nav} /><NotificationBell /><AccountMenu />
         </header>
-        <main id="main" className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 pb-[calc(6rem_+_env(safe-area-inset-bottom))] lg:px-8 lg:pb-6">{section && <LinkTabs bar items={section.tabs.map((t) => ({ to: t.to, label: t.label, end: !t.resource }))} label={section.label} />}<div key={pathname.replace(/\/\d+$/, '')} className="page-in">{children}</div></main>
+        <main id="main" className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 pb-[calc(6rem_+_var(--sab))] lg:px-8 lg:pb-6">{section && <LinkTabs bar items={section.tabs.map((t) => ({ to: t.to, label: t.label, end: !t.resource }))} label={section.label} />}<div key={pathname.replace(/\/\d+$/, '')} className="page-in">{children}</div></main>
         <TabBar nav={nav} section={section} onMenu={() => setOpen(true)} />
       </div>
     </div>

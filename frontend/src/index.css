@@ -2,6 +2,12 @@
 @import '@fontsource-variable/figtree';
 
 :root {
+  /* Safe areas (status bar, notch, home indicator, gesture bar). Capacitor's SystemBars injects --safe-area-inset-*
+     on Android WebViews whose env() is wrong; everywhere else env() applies. 0 in a normal browser tab. */
+  --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
+  --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
+  --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
+  --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   color-scheme: light;
   --brand: #1557c7; /* replaced by the vendor's colour at sign-in */
   --on-brand: #ffffff;
@@ -50,8 +56,8 @@
   html { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   /* In the Android app the page runs edge to edge: keep content clear of the status bar and notches.
      These are 0 in a normal browser tab. */
-  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); }
-  body::before { content: ''; position: fixed; z-index: 45; inset: 0 0 auto; height: env(safe-area-inset-top); background: var(--surface); pointer-events: none; }
+  body { padding: var(--sat) var(--sar) 0 var(--sal); }
+  body::before { content: ''; position: fixed; z-index: 45; inset: 0 0 auto; height: var(--sat); background: var(--surface); pointer-events: none; }
   /* Areas still scroll with wheel, touch and keyboard; only the bars are hidden. */
   * { scrollbar-width: none; }
   *::-webkit-scrollbar { display: none; }
@@ -66,7 +72,7 @@
 }
 
 @utility input {
-  @apply block w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-[15px] text-ink;
+  @apply block w-full min-w-0 rounded-xl border border-line-strong bg-surface px-3.5 text-[15px] text-ink;
   height: 2.625rem;
   &:hover:not(:disabled) { border-color: var(--faint); }
   &:focus { outline: 2px solid var(--brand-text); outline-offset: -1px; border-color: transparent; }
@@ -117,11 +123,8 @@ dialog::backdrop { background: rgb(15 23 42 / 0.4); backdrop-filter: blur(2px); 
 
 /* ---------- Android app (html.native is set only inside the app) ---------- */
 /* An app does not select text, show link previews on long press, or bounce at the edges. */
-html.native { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overscroll-behavior: none; }
-html.native body { overscroll-behavior: none; }
-html.native :is(input, textarea, select, [contenteditable='true'], .selectable) { -webkit-user-select: text; user-select: text; }
+html.native, html.native body { overscroll-behavior: none; }
 html.native img { -webkit-user-drag: none; }
-html.native :is(a, button, [role='button'], label, summary) { touch-action: manipulation; }
 /* Screens slide in, like a native page push. */
 /* No fill mode: once it ends the screen is an ordinary layer again, so nothing is left half-painted. */
 .native .page-in { animation: page-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
@@ -129,7 +132,7 @@ html.native :is(a, button, [role='button'], label, summary) { touch-action: mani
 .native .setup { animation: pop-in 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 /* Pull to refresh */
 .ptr {
-  position: fixed; z-index: 46; left: 50%; top: calc(env(safe-area-inset-top) + 4rem);
+  position: fixed; z-index: 46; left: 50%; top: calc(var(--sat) + 4rem);
   display: grid; place-items: center; width: 2.5rem; height: 2.5rem; border-radius: 999px;
   background: var(--raised); color: var(--brand-text); box-shadow: var(--shadow); opacity: 0; pointer-events: none;
   transform: translate(-50%, -56px);
@@ -137,3 +140,38 @@ html.native :is(a, button, [role='button'], label, summary) { touch-action: mani
 .ptr.spin svg { animation: ptr-spin 0.8s linear infinite; }
 .ptr:not(.on) { transition: opacity 0.2s, transform 0.2s; }
 @keyframes ptr-spin { to { transform: rotate(360deg); } }
+
+/* ---------- Touch baseline (from the capacitor-native-feel skill; harmless with a mouse) ---------- */
+/* Controls react at once and never select their label or open a link preview; page text stays selectable. */
+:is(button, a, [role='button'], [role='tab'], label, summary) { touch-action: manipulation; }
+:is(button, [role='button'], [role='tab'], summary, nav a) { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+/* Press feedback where the finger lands: buttons sink slightly, rows and links dim. */
+.press { transition: transform 120ms ease-out, filter 120ms ease-out, background-color 120ms ease-out; }
+.press:not(:disabled):active { transform: scale(0.97); }
+@media (pointer: coarse) {
+  :is(button, a[href], [role='button']):not(.press):not(:disabled):active { filter: brightness(0.95); }
+  /* iOS zooms into fields with text under 16px and never zooms back. */
+  input, textarea, select, .input { font-size: 16px; }
+  .input { height: 3rem; }
+}
+/* Loading placeholders that keep the page's shape. */
+.skeleton { background: linear-gradient(90deg, var(--sunken) 25%, color-mix(in oklab, var(--sunken), var(--surface) 60%) 50%, var(--sunken) 75%); background-size: 200% 100%; animation: shimmer 1.2s linear infinite; border-radius: 0.5rem; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+/* Bottom sheets rise from the bottom edge on phones. */
+@media (max-width: 639px) { .pop[open] { animation: sheet-up 260ms cubic-bezier(0.2, 0.8, 0.2, 1); } }
+@keyframes sheet-up { from { transform: translateY(100%); } }
+/* The page title fading into the top bar. */
+.appbar-title { animation: fade-in 160ms ease-out; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(4px); } }
+
+/* Phone menu slides in from the left. */
+.drawer-in { animation: drawer-in 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.drawer-fade { animation: drawer-fade 200ms ease-out; }
+@keyframes drawer-in { from { transform: translateX(-100%); } }
+@keyframes drawer-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .drawer-in, .drawer-fade { animation: none; } }
+
+/* Intro slides: the small cards drift gently up and down. */
+.intro-float { animation: intro-float 4s ease-in-out infinite; }
+@keyframes intro-float { 50% { transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .intro-float { animation: none; } }
