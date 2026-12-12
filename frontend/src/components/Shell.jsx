@@ -12,7 +12,7 @@ import { theme, useSession } from '../lib/session.jsx';
 import { Face, PhotoDialog } from './ProfilePhoto.jsx';
 import { QuickFind } from './QuickFind.jsx';
 import { SideNav } from './SideNav.jsx';
-import { Avatar, Button, Dialog, Empty, IconButton, IconTile, LinkTabs, Menu, MenuItem, cx } from './ui.jsx';
+import { Avatar, Button, Dialog, Empty, IconTile, LinkTabs, Menu, MenuItem, cx } from './ui.jsx';
 
 export function Brand({ vendor, small }) {
   return <span className="flex min-w-0 items-center gap-2.5">{vendor?.logo ? <img src={fileUrl(vendor.logo)} alt="" className="size-8 rounded-lg object-contain" /> : <img src="/icon.svg" alt="" className="size-8 rounded-lg" />}<span className={cx('truncate font-semibold tracking-tight', small ? 'text-base' : 'text-[17px]')}>{vendor?.name ?? 'Hostel platform'}</span></span>;
@@ -79,7 +79,7 @@ export function NotificationBell({ onNavigate }) {
 export function AccountMenu({ to = '/account' }) {
   const { me, signOut } = useSession();
   return (
-    <Menu label="Your account" button={(p) => <button type="button" {...p} className="rounded-full"><Avatar name={me.user.name} photo={me.user.photo} /></button>}>
+    <Menu label="Your account" button={(p) => <button type="button" {...p} className="press ml-1 shrink-0 rounded-full bg-linear-to-br from-brand to-[color-mix(in_oklab,var(--brand)_55%,#7c3aed)] p-[2px] shadow-low"><span className="block rounded-full bg-surface p-[2px]"><Avatar name={me.user.name} photo={me.user.photo} size="size-8" /></span></button>}>
       <div className="px-3 pt-1.5 pb-2.5"><p className="font-semibold">{me.user.name}</p><p className="text-sm text-soft">{me.role || (me.portal === 'platform' ? 'Platform owner' : me.portal === 'parent' ? 'Parent' : 'Resident')}</p></div>
       <div className="mx-1 mb-1"><ThemeSwitch /></div>
       <MenuItem as={Link} to={to} icon={UserRound}>Account and security</MenuItem>
@@ -184,7 +184,7 @@ export function Shell({ children }) {
       <div className="flex min-w-0 flex-col">
         <SosBanner /><SupportBanner /><SubscriptionBanner />
         <header className="no-print sticky top-(--sat) z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-3 lg:px-8">
-          <IconButton className="shrink-0 lg:hidden" label="Open menu" icon={MenuIcon} onClick={() => setOpen(true)} />{bar.show && <span className="appbar-title min-w-0 flex-1 truncate text-[17px] font-semibold lg:hidden">{bar.title}</span>}<div className={cx('flex min-w-0', bar.show && 'max-lg:hidden')}><FacilityPicker /></div><span className={cx('flex-1', bar.show && 'max-lg:hidden')} /><QuickFind nav={nav} /><NotificationBell /><AccountMenu />
+          <button type="button" aria-label="Open menu" title="Open menu" onClick={() => setOpen(true)} className="press -ml-1.5 grid size-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-sunken lg:hidden"><MenuIcon className="size-6.5" strokeWidth={2.1} aria-hidden /></button>{bar.show && <span className="appbar-title min-w-0 flex-1 truncate text-[17px] font-semibold lg:hidden">{bar.title}</span>}<div className={cx('flex min-w-0', bar.show && 'max-lg:hidden')}><FacilityPicker /></div><span className={cx('flex-1', bar.show && 'max-lg:hidden')} /><QuickFind nav={nav} /><NotificationBell /><AccountMenu />
         </header>
         <main id="main" className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 pb-[calc(6rem_+_var(--sab))] lg:px-8 lg:pb-6">{section && <LinkTabs bar items={section.tabs.map((t) => ({ to: t.to, label: t.label, end: !t.resource }))} label={section.label} />}<div key={pathname.replace(/\/\d+$/, '')} className="page-in">{children}</div></main>
         <TabBar nav={nav} section={section} onMenu={() => setOpen(true)} />
