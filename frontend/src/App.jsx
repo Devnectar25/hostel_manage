@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react';
+import { Suspense, lazy, useRef } from 'react';
 import { Link, Route, Routes, useParams } from 'react-router-dom';
 import { SearchX } from 'lucide-react';
 import { ResourceList } from './components/ResourceList.jsx';
@@ -42,11 +42,17 @@ function Portal() {
 
 export function App() {
   const me = useApi('/me', { staleTime: 60_000, retry: false });
+  const signedOut = useRef(false);
   // A facility that is no longer allowed would block every request, so drop it and try again.
   if (me.error?.status === 403 && facility.get()) { facility.set(''); me.refetch(); return <Spinner />; }
+  // Returning to the tab re-checks the session. That check clears the 401 while it runs, so remember
+  // being signed out and keep the sign-in page (and whatever was typed in it) on screen meanwhile.
+  if (me.data) signedOut.current = false;
+  else if (me.data === null || me.error?.status === 401) signedOut.current = true;
+  else if (me.isError) signedOut.current = false;
   let body = <Spinner />;
   if (me.data) body = <SessionProvider me={me.data}><Suspense fallback={<Spinner />}><Portal /></Suspense></SessionProvider>;
-  else if (me.data === null || me.error?.status === 401) body = <Login />;
+  else if (signedOut.current) body = <Login />;
   else if (me.isError) body = <Problem error={me.error} retry={me.refetch} />;
   return <>{body}<Toasts /></>;
 }
