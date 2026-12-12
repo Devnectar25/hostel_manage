@@ -1,0 +1,112 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree';
+
+:root {
+  color-scheme: light;
+  --brand: #1557c7; /* replaced by the vendor's colour at sign-in */
+  --on-brand: #ffffff;
+  --page: #f6f8fb; --surface: #ffffff; --raised: #ffffff; --sunken: #f1f4f8; --line: #e5e9f0; --line-strong: #cdd5e0;
+  --ink: #0f1a2e; --soft: #475569; --faint: #5f6e84;
+  --brand-text: color-mix(in oklab, var(--brand) 82%, #000);
+  --brand-wash: color-mix(in oklab, var(--brand) 8%, var(--surface));
+  --brand-hi: color-mix(in oklab, var(--brand) 82%, #fff); --brand-glow: color-mix(in oklab, var(--brand) 38%, transparent);
+  --good: #0a7a2f; --good-wash: #e5f5e9; --warn: #8a5300; --warn-wash: #fdf1d6; --bad: #b3261e; --bad-wash: #fdeae8; --info: #1d5fb4; --info-wash: #e7f0fc;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; --grid: #e8ecf2;
+  --shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 16px 40px -16px rgb(15 23 42 / 0.22); --shadow-low: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.1);
+  /* Side menu and welcome panel: a very light tint of the vendor's colour */
+  --side: #ffffff; --side-line: var(--line); --side-ink: var(--ink); --side-soft: var(--soft); --side-on: color-mix(in oklab, var(--brand) 9%, #ffffff);
+  --hero: radial-gradient(36rem 18rem at 0% 0%, color-mix(in oklab, var(--brand) 13%, transparent), transparent 70%), linear-gradient(115deg, color-mix(in oklab, var(--brand) 8%, #ffffff), #ffffff 70%);
+  --login: radial-gradient(60rem 30rem at 100% 0%, color-mix(in oklab, var(--brand) 10%, transparent), transparent 70%);
+  /* Hostel picture */
+  --s-sky1: #a8c8ec; --s-sky2: #d5e6f7; --s-sky3: #fcefdf; --s-far: #c2d6ee; --s-far2: #a3bfe2; --s-wall: #fdf7ef; --s-shade: #e9dccb; --s-side: #d3c2ad; --s-trim: #1d4f9e; --s-frame: #ffffff; --s-glass: #86a9d4; --s-lit: #ffe39a; --s-shape: #6a4a34; --s-rail: #23395c; --s-leaf: #86b4a6; --s-leaf2: #6a9d8f; --s-trunk: #6b4f3c; --s-ground: #1e3a64; --s-path: #ebe0cf;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --page: #0b0f17; --surface: #121826; --raised: #182031; --sunken: #0e1420; --line: #222b3b; --line-strong: #384459;
+  --ink: #e6ebf3; --soft: #a1acbd; --faint: #8693a6;
+  --brand-text: color-mix(in oklab, var(--brand) 55%, #fff);
+  --brand-wash: color-mix(in oklab, var(--brand) 24%, var(--surface));
+  --good: #6fd08a; --good-wash: #16301f; --warn: #f0bd5f; --warn-wash: #35290f; --bad: #ff9a92; --bad-wash: #3c1c1a; --info: #8cbcf7; --info-wash: #182b44;
+  --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; --grid: #222b3b;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7); --shadow-low: 0 1px 2px rgb(0 0 0 / 0.3);
+  --side: #0e131d; --side-line: #1e2635; --side-ink: #ffffff; --side-soft: rgb(255 255 255 / 0.7); --side-on: color-mix(in oklab, var(--brand) 26%, #0e131d);
+  --brand-hi: color-mix(in oklab, var(--brand) 85%, #fff);
+  --hero: radial-gradient(36rem 18rem at 0% 0%, color-mix(in oklab, var(--brand) 32%, transparent), transparent 70%), linear-gradient(115deg, #141c2c, #0e131d);
+  --login: radial-gradient(60rem 30rem at 100% 0%, color-mix(in oklab, var(--brand) 18%, transparent), transparent 70%);
+  --s-sky1: #050c1e; --s-sky2: #0f2347; --s-sky3: #2b4677; --s-far: #16294d; --s-far2: #0f1f3d; --s-wall: #4a5873; --s-shade: #38445c; --s-side: #2b3548; --s-trim: #4f7be6; --s-frame: #dfe5f0; --s-glass: #142542; --s-lit: #ffcb62; --s-shape: #6a3f24; --s-rail: #0a1222; --s-leaf: #1d4550; --s-leaf2: #14343f; --s-trunk: #2c211b; --s-ground: #070d1b; --s-path: #38445c;
+}
+
+@theme inline {
+  --font-sans: 'Figtree Variable', system-ui, sans-serif;
+  --color-brand: var(--brand); --color-on-brand: var(--on-brand); --color-brand-text: var(--brand-text); --color-brand-wash: var(--brand-wash);
+  --color-page: var(--page); --color-surface: var(--surface); --color-raised: var(--raised); --color-sunken: var(--sunken); --color-line: var(--line); --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink); --color-soft: var(--soft); --color-faint: var(--faint);
+  --color-good: var(--good); --color-good-wash: var(--good-wash); --color-warn: var(--warn); --color-warn-wash: var(--warn-wash); --color-bad: var(--bad); --color-bad-wash: var(--bad-wash); --color-info: var(--info); --color-info-wash: var(--info-wash);
+  --color-side: var(--side); --color-side-line: var(--side-line); --color-side-ink: var(--side-ink); --color-side-soft: var(--side-soft); --color-side-on: var(--side-on);
+  --shadow-pop: var(--shadow); --shadow-low: var(--shadow-low);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  /* Areas still scroll with wheel, touch and keyboard; only the bars are hidden. */
+  * { scrollbar-width: none; }
+  *::-webkit-scrollbar { display: none; }
+  body { @apply bg-page text-ink font-sans text-[15px] leading-normal antialiased; }
+  h1, h2, h3 { @apply font-semibold tracking-tight text-balance; }
+  button, [role='button'], summary { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+  ::placeholder { color: var(--faint); opacity: 1; }
+  dialog { color: inherit; }
+  dialog:focus-visible { outline: none; }
+}
+
+@utility input {
+  @apply block w-full min-w-0 rounded-lg border border-line-strong bg-surface px-3 text-[15px] text-ink;
+  height: 2.625rem;
+  &:hover:not(:disabled) { border-color: var(--faint); }
+  &:focus { outline: 2px solid var(--brand-text); outline-offset: -1px; border-color: transparent; }
+  &:disabled { background: var(--sunken); color: var(--soft); }
+  &[aria-invalid='true'] { border-color: var(--bad); }
+}
+/* Main buttons: a soft top light and a coloured shadow. */
+@utility btn-brand { background: linear-gradient(180deg, var(--brand-hi), var(--brand)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(15 23 42 / 0.18), 0 6px 16px -8px var(--brand-glow); }
+@utility num { font-variant-numeric: tabular-nums; }
+/* Wide tables show a slim bar while the pointer is over them, because a mouse cannot scroll sideways without one. */
+@utility scroll-x {
+  overflow-x: auto; overflow-y: hidden;
+  @media (hover: hover) { scrollbar-width: thin; scrollbar-color: transparent transparent; &:hover { scrollbar-color: var(--line-strong) transparent; } }
+}
+/* Softens the top and bottom edge of a menu that has more to scroll. */
+@utility fade-y { mask-image: linear-gradient(to bottom, transparent, #000 0.75rem, #000 calc(100% - 2.5rem), transparent); }
+
+/* Room numbers look like the tag on a room key. */
+.key-tag {
+  @apply inline-flex items-center whitespace-nowrap font-semibold num text-[13px] leading-none;
+  gap: 0.4rem; padding: 0.32rem 0.55rem 0.32rem 0.5rem;
+  border-radius: 999px 6px 6px 999px; background: var(--brand-wash); color: var(--brand-text);
+}
+.key-tag::before { content: ''; width: 0.44rem; height: 0.44rem; border-radius: 50%; background: var(--surface); box-shadow: inset 0 0 0 1.5px currentColor; }
+
+/* Sign-in on a short computer screen: tighter spacing so the card fits without scrolling. */
+@media (min-width: 1024px) and (max-height: 780px) {
+  .login-side { padding-block: 1rem; }
+  .login-card { padding: 1.75rem 2rem; }
+  .login-logo { width: 2.5rem; height: 2.5rem; margin-bottom: 0.875rem; }
+  .login-title { font-size: 1.5rem; }
+  .login-sub { margin-bottom: 1rem; }
+  .login-gap { height: 0.875rem; }
+  .login-help { margin-top: 0.75rem; }
+}
+
+.scene-night { display: none; }
+[data-theme='dark'] .scene-night { display: inline; }
+[data-theme='dark'] .scene-day { display: none; }
+
+.sheet[open] { animation: sheet-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.pop[open] { animation: pop-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+dialog::backdrop { background: rgb(15 23 42 / 0.4); backdrop-filter: blur(2px); }
+@keyframes sheet-in { from { transform: translateX(32px); opacity: 0; } }
+@keyframes pop-in { from { transform: translateY(12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; } }
+@media print { .no-print { display: none !important; } body { background: #fff; } }
