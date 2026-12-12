@@ -60,7 +60,26 @@ export function PageHeader({ title, about, children, back, icon: Icon, tile }) {
     </header>
   );
 }
-export const Spinner = ({ text = 'Loading' }) => <div role="status" className="flex items-center justify-center gap-3 p-12 text-soft"><Loader2 className="size-5 animate-spin" aria-hidden />{text}</div>;
+/** Three bouncing dots for small waits. The word stays for screen readers. */
+export const Spinner = ({ text = 'Loading' }) => <div role="status" className="flex items-center justify-center p-12"><span className="flex items-end gap-1.5" aria-hidden>{[0, 1, 2].map((i) => <span key={i} className="dot-bounce size-2.5 rounded-full bg-brand" style={{ animationDelay: `${i * 0.15}s` }} />)}</span><span className="sr-only">{text}</span></div>;
+/** Full-screen loader while the app starts: the app icon breathing above a sliding bar. Matches the loader in index.html. */
+export const AppLoader = () => (
+  <div role="status" className="grid min-h-[calc(100dvh_-_var(--sat))] place-items-center bg-page">
+    <div className="flex flex-col items-center">
+      <span className="relative grid size-20 place-items-center"><span aria-hidden className="loader-ring absolute inset-0 rounded-[1.6rem] bg-brand/20" /><img src="/icon.svg" alt="" className="loader-breathe relative size-16 rounded-2xl shadow-[0_12px_28px_-12px_rgb(21_87_199/0.6)]" /></span>
+      <span aria-hidden className="mt-7 block h-1 w-28 overflow-hidden rounded-full bg-sunken"><span className="loader-bar block h-full w-2/5 rounded-full bg-brand" /></span>
+      <span className="sr-only">Loading</span>
+    </div>
+  </div>
+);
+/** Placeholder in the shape of a page (title, figures, a list) while a page's code downloads. */
+export const PageLoader = () => (
+  <div role="status" aria-label="Loading" className="page-in">
+    <span className="skeleton mb-2 block h-8 w-48" /><span className="skeleton mb-6 block h-4 w-72 max-w-full" />
+    <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-4">{[0, 1, 2, 3].map((i) => <div key={i} className="rounded-2xl border border-line bg-surface p-4"><span className="skeleton mb-3 block size-9 rounded-xl" /><span className="skeleton mb-2 block h-3.5 w-2/3" /><span className="skeleton block h-6 w-1/2" /></div>)}</div>
+    <div className="rounded-2xl border border-line bg-surface"><Skeleton rows={5} /></div>
+  </div>
+);
 export const Empty = ({ icon: Icon = Inbox, title, children, action, tone = 'brand' }) => (
   <div className="flex flex-col items-center px-6 py-12 text-center"><span className={cx('mb-4 grid size-14 place-items-center rounded-2xl', TILE[tone] ?? TILE.brand)}><Icon className="size-6" aria-hidden /></span><p className="text-[17px] font-semibold">{title}</p>{children && <p className="mt-1 max-w-sm text-soft">{children}</p>}{action && <div className="mt-5">{action}</div>}</div>
 );
@@ -179,15 +198,23 @@ const pageList = (page, pages) => { const keep = [...new Set([1, pages, page - 1
 export function Pager({ page, size, total, onPage }) {
   const pages = Math.max(Math.ceil(total / size), 1); if (total <= size) return null; page = Math.min(Math.max(Number(page) || 1, 1), pages);
   const step = (cls, n) => cx('grid h-9 min-w-9 place-items-center rounded-lg px-2 text-sm font-medium', cls, n === page ? 'btn-brand text-on-brand' : 'text-soft hover:bg-sunken hover:text-ink');
+  const from = number((page - 1) * size + 1); const to = number(Math.min(page * size, total));
+  const round = 'grid size-10 place-items-center rounded-full border border-line bg-raised text-ink shadow-low press disabled:opacity-40 disabled:shadow-none';
   return (
-    <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-3 border-t border-line px-4 py-3 text-sm text-soft">
-      <span className="num">Showing {number((page - 1) * size + 1)}–{number(Math.min(page * size, total))} of {number(total)}</span>
-      <span className="flex items-center gap-1">
-        <IconButton small label="Previous page" icon={ChevronLeft} disabled={page <= 1} onClick={() => onPage(page - 1)} />
-        {pageList(page, pages).map((n, i) => (n === null ? <span key={`gap${i}`} aria-hidden className="hidden w-6 text-center sm:inline">…</span> : <button key={n} type="button" aria-label={`Page ${n}`} aria-current={n === page ? 'page' : undefined} onClick={() => onPage(n)} className={step(n === page ? 'num' : 'num hidden sm:grid', n)}>{n}</button>))}
-        <span className="num px-1 sm:hidden">of {number(pages)}</span>
-        <IconButton small label="Next page" icon={ChevronRight} disabled={page >= pages} onClick={() => onPage(page + 1)} />
-      </span>
+    <nav aria-label="Pages" className="border-t border-line px-4 py-3 text-sm text-soft">
+      <div className="flex items-center justify-between gap-3 sm:hidden">
+        <button type="button" aria-label="Previous page" disabled={page <= 1} onClick={() => onPage(page - 1)} className={round}><ChevronLeft className="size-5" aria-hidden /></button>
+        <p className="num text-center leading-tight"><span className="block font-semibold text-ink">Page {number(page)} of {number(pages)}</span><span className="text-xs text-faint">{from}–{to} of {number(total)}</span></p>
+        <button type="button" aria-label="Next page" disabled={page >= pages} onClick={() => onPage(page + 1)} className={round}><ChevronRight className="size-5" aria-hidden /></button>
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-3 max-sm:hidden">
+        <span className="num">Showing {from}–{to} of {number(total)}</span>
+        <span className="flex items-center gap-1">
+          <IconButton small label="Previous page" icon={ChevronLeft} disabled={page <= 1} onClick={() => onPage(page - 1)} />
+          {pageList(page, pages).map((n, i) => (n === null ? <span key={`gap${i}`} aria-hidden className="w-6 text-center">…</span> : <button key={n} type="button" aria-label={`Page ${n}`} aria-current={n === page ? 'page' : undefined} onClick={() => onPage(n)} className={step('num', n)}>{n}</button>))}
+          <IconButton small label="Next page" icon={ChevronRight} disabled={page >= pages} onClick={() => onPage(page + 1)} />
+        </span>
+      </div>
     </nav>
   );
 }

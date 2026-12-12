@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, BellOff, Camera, ChevronLeft, Mail, MessageCircle, MessageSquareText, Pencil, Smartphone, ChevronRight, ClipboardCheck, ClipboardList, DoorOpen, Dumbbell, Hotel, Luggage, MessageCircleHeart, Package, ReceiptIndianRupee, RotateCcw, Scale, Settings, Siren, Utensils, UsersRound, WashingMachine, Zap } from 'lucide-react';
 import { f } from '../../../shared/fields.js';
@@ -24,14 +24,16 @@ function Scope({ value, onChange }) {
 function useScope() { const { me, facilityId } = useSession(); const [p, set] = useFilters(); return [p.scope ?? (facilityId || (me.owner ? 'vendor' : String(me.facilities[0]?.id ?? ''))), (scope) => set({ scope }), p, set]; }
 
 export function SettingsPage() {
-  const [scope, setScope, p, set] = useScope(); const [, setSearch] = useSearchParams(); const navigate = useNavigate(); const pushed = useRef(false); const query = useApi(`/settings?scope=${scope}`, { placeholderData: undefined }); const reset = useAct((g) => api.del(`/settings/${g}?scope=${scope}`), { quiet: true, onDone: () => toast('Now using the shared rules') });
+  const [scope, setScope, p, set] = useScope(); const [, setSearch] = useSearchParams(); const navigate = useNavigate(); const pushed = useRef(false); const listAt = useRef(null);
+  // Opening a group starts at the top of its form; going back returns to the same spot in the list.
+  useEffect(() => { if (p.group) window.scrollTo({ top: 0 }); else if (listAt.current != null) { const y = listAt.current; listAt.current = null; requestAnimationFrame(() => window.scrollTo({ top: y })); } }, [p.group]); const query = useApi(`/settings?scope=${scope}`, { placeholderData: undefined }); const reset = useAct((g) => api.del(`/settings/${g}?scope=${scope}`), { quiet: true, onDone: () => toast('Now using the shared rules') });
   return (
     <>
       <PageHeader title="Rules and settings" about="Set rules once for every facility, then change them for a single facility where needed."><Scope value={scope} onChange={setScope} /></PageHeader>
       <Load query={query}>{({ schema, groups }) => {
         const key = schema[p.group] ? p.group : Object.keys(schema)[0]; const group = schema[key]; const { values, overridden } = groups[key]; const picked = Boolean(schema[p.group]);
         const changed = (k) => scope !== 'vendor' && groups[k].overridden;
-        const openGroup = (k) => { pushed.current = true; setSearch((prev) => { const next = new URLSearchParams(prev); next.set('group', k); return next; }); };
+        const openGroup = (k) => { pushed.current = true; listAt.current = window.scrollY; setSearch((prev) => { const next = new URLSearchParams(prev); next.set('group', k); return next; }); };
         const backToList = () => { if (pushed.current) { pushed.current = false; navigate(-1); } else set({ group: '' }); };
         return (
           <div className="grid items-start gap-5 lg:grid-cols-[13rem_minmax(0,1fr)]">

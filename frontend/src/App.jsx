@@ -3,7 +3,7 @@ import { Link, Route, Routes, useLocation, useNavigate, useNavigationType, usePa
 import { SearchX } from 'lucide-react';
 import { ResourceList } from './components/ResourceList.jsx';
 import { Shell } from './components/Shell.jsx';
-import { Button, Card, Empty, PageHeader, Problem, Spinner, Toasts } from './components/ui.jsx';
+import { AppLoader, Button, Card, Empty, PageHeader, PageLoader, Problem, Toasts } from './components/ui.jsx';
 import { facility, useApi } from './lib/api.js';
 import { SessionProvider, useSession } from './lib/session.jsx';
 import { Login } from './pages/Login.jsx';
@@ -25,12 +25,12 @@ function ResourcePage() {
 
 function Portal() {
   const { me, ready, client, facilityId } = useSession();
-  if (!ready) return <Spinner />;
+  if (!ready) return <AppLoader />;
   if (client) return <ClientApp />;
   if (me.portal === 'platform') return <Platform />;
   return (
     <Shell>
-      <Suspense fallback={<Spinner />}>
+      <Suspense fallback={<PageLoader />}>
         {/* A new key reloads the page content when the facility changes. */}
         <Routes key={facilityId}>
           <Route path="/" element={<Home />} /><Route path="/gate" element={<Gate />} /><Route path="/residents/:id" element={<ResidentPage />} /><Route path="/account" element={<Account />} />
@@ -66,14 +66,14 @@ export function App() {
   const settled = !me.isPending; useEffect(() => { if (settled) hideSplash(); }, [settled]);
   const [setup, setSetup] = useState(() => isNative() && !setupDone()); useEffect(() => onOpenSetup(() => setSetup(true)), []);
   // A facility that is no longer allowed would block every request, so drop it and try again.
-  if (me.error?.status === 403 && facility.get()) { facility.set(''); me.refetch(); return <Spinner />; }
+  if (me.error?.status === 403 && facility.get()) { facility.set(''); me.refetch(); return <AppLoader />; }
   // Returning to the tab re-checks the session. That check clears the 401 while it runs, so remember
   // being signed out and keep the sign-in page (and whatever was typed in it) on screen meanwhile.
   if (me.data) signedOut.current = false;
   else if (me.data === null || me.error?.status === 401) signedOut.current = true;
   else if (me.isError) signedOut.current = false;
-  let body = <Spinner />;
-  if (me.data) body = <SessionProvider me={me.data}><Suspense fallback={<Spinner />}><Portal /></Suspense></SessionProvider>;
+  let body = <AppLoader />;
+  if (me.data) body = <SessionProvider me={me.data}><Suspense fallback={<AppLoader />}><Portal /></Suspense></SessionProvider>;
   else if (signedOut.current) body = <Login />;
   else if (me.isError) body = <Problem error={me.error} retry={me.refetch} />;
   // Residents and parents first accept the privacy notice; the permission screen follows it.
