@@ -5,6 +5,7 @@ import { ResourceList } from './components/ResourceList.jsx';
 import { Shell } from './components/Shell.jsx';
 import { AppLoader, Button, Card, Empty, PageHeader, PageLoader, Problem, Toasts } from './components/ui.jsx';
 import { facility, useApi } from './lib/api.js';
+import { useLiveUpdates } from './lib/live.js';
 import { SessionProvider, useSession } from './lib/session.jsx';
 import { Login } from './pages/Login.jsx';
 import { AppSetup } from './components/AppSetup.jsx';
@@ -60,7 +61,7 @@ function useScrollMemory() {
 
 export function App() {
   const me = useApi('/me', { staleTime: 60_000, retry: false });
-  const signedOut = useRef(false); useScrollMemory();
+  const signedOut = useRef(false); useScrollMemory(); useLiveUpdates(Boolean(me.data));
   // Android app: router-aware back button and notification taps, splash until the first screen, permission set-up.
   const navigate = useNavigate(); useEffect(() => setNavigator(navigate), [navigate]);
   const settled = !me.isPending; useEffect(() => { if (settled) hideSplash(); }, [settled]);
