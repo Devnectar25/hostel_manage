@@ -5,6 +5,7 @@
   "scripts": {
     "predev": "node scripts/face-models.mjs",
     "dev": "vite",
+    "dev:live": "LIVE_API=https://hostel-manage-sooty.vercel.app vite",
     "prebuild": "node scripts/face-models.mjs",
     "build": "vite build",
     "android:sync": "npm run build && cap sync android",

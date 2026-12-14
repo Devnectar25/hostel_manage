@@ -4,7 +4,7 @@ import { useMutation } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Building2, Camera, CalendarDays, CheckCheck, ChevronDown, ClipboardCheck, ClipboardList, Gavel, IndianRupee, LogOut, Megaphone, Menu as MenuIcon, Moon, Package, ScanFace, Siren, Smartphone, Sparkles, Sun, UserRound, X } from 'lucide-react';
 import { api, fileUrl, useAct, useApi } from '../lib/api.js';
-import { addDays, ago, date, initials, today } from '../lib/format.js';
+import { addDays, ago, date, humanize, initials, today } from '../lib/format.js';
 import { navFor, sectionOf } from '../lib/nav.js';
 import { haptic, isNative, notifyNew, openSetup, useBackClose } from '../lib/native.js';
 import { useAppBar } from '../lib/appbar.js';
@@ -15,7 +15,15 @@ import { SideNav } from './SideNav.jsx';
 import { Avatar, Button, Dialog, Empty, IconTile, LinkTabs, Menu, MenuItem, cx } from './ui.jsx';
 
 export function Brand({ vendor, small }) {
-  return <span className="flex min-w-0 items-center gap-2.5">{vendor?.logo ? <img src={fileUrl(vendor.logo)} alt="" className="size-8 rounded-lg object-contain" /> : <img src="/icon.svg" alt="" className="size-8 rounded-lg" />}<span className={cx('truncate font-semibold tracking-tight', small ? 'text-base' : 'text-[17px]')}>{vendor?.name ?? 'Hostel platform'}</span></span>;
+  const logo = cx('relative rounded-xl object-contain shadow-[0_6px_14px_-6px_rgb(28_150_208/0.75)] ring-2 ring-white/80', small ? 'size-8' : 'size-10');
+  return (
+    <span className="flex min-w-0 items-center gap-3">
+      <span className="relative shrink-0"><span aria-hidden className="absolute -inset-1 rounded-2xl bg-brand/30 blur-md" />{vendor?.logo ? <img src={fileUrl(vendor.logo)} alt="" className={cx(logo, 'bg-surface')} /> : <img src="/icon.svg" alt="" className={logo} />}</span>
+      <span className="min-w-0 leading-tight">
+        <span className={cx('block truncate bg-linear-to-r from-brand-text via-brand-text to-brand bg-clip-text pb-0.5 font-extrabold tracking-tight text-transparent', small ? 'text-base' : 'text-[20.5px] tracking-[-0.02em]')}>{vendor?.name ?? 'Hostel platform'}</span>
+      </span>
+    </span>
+  );
 }
 
 /** Icon and colour for each kind of notification. */
@@ -79,7 +87,7 @@ export function NotificationBell({ onNavigate }) {
 export function AccountMenu({ to = '/account' }) {
   const { me, signOut } = useSession();
   return (
-    <Menu label="Your account" button={(p) => <button type="button" {...p} className="press ml-1 shrink-0 rounded-full bg-linear-to-br from-brand to-[color-mix(in_oklab,var(--brand)_55%,#7c3aed)] p-[2px] shadow-low"><span className="block rounded-full bg-surface p-[2px]"><Avatar name={me.user.name} photo={me.user.photo} size="size-8" /></span></button>}>
+    <Menu label="Your account" button={(p) => <button type="button" {...p} className="press ml-1 flex shrink-0 items-center gap-2.5 rounded-full lg:rounded-xl lg:py-1 lg:pr-2 lg:pl-1 lg:hover:bg-sunken"><span className="block rounded-full bg-linear-to-br from-brand to-[color-mix(in_oklab,var(--brand)_55%,#7c3aed)] p-[2px] shadow-low"><span className="block rounded-full bg-surface p-[2px]"><Avatar name={me.user.name} photo={me.user.photo} size="size-8" /></span></span><span className="min-w-0 text-left max-lg:hidden"><span className="block max-w-36 truncate text-sm leading-tight font-semibold">{me.user.name.split(' ')[0]}</span><span className="block max-w-36 truncate text-xs text-soft">{me.role || humanize(me.portal)}</span></span><ChevronDown className="size-4 text-soft max-lg:hidden" aria-hidden /></button>}>
       <div className="px-3 pt-1.5 pb-2.5"><p className="font-semibold">{me.user.name}</p><p className="text-sm text-soft">{me.role || (me.portal === 'platform' ? 'Platform owner' : me.portal === 'parent' ? 'Parent' : 'Resident')}</p></div>
       <div className="mx-1 mb-1"><ThemeSwitch /></div>
       <MenuItem as={Link} to={to} icon={UserRound}>Account and security</MenuItem>
@@ -140,7 +148,7 @@ function TabBar({ nav, section, onMenu }) {
 /** Light or dark, with the one in use highlighted. Until someone picks, the app follows the phone. */
 function ThemeSwitch() {
   const [mode, setMode] = useState(() => document.documentElement.dataset.theme ?? 'light');
-  return <div className="grid grid-cols-2 gap-1 rounded-xl bg-sunken p-1" role="group" aria-label="Appearance">{[['light', Sun, 'Light'], ['dark', Moon, 'Dark']].map(([t, Icon, name]) => <button key={t} type="button" aria-pressed={mode === t} onClick={(e) => { e.stopPropagation(); theme.set(t); setMode(t); haptic(); }} className={cx('flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium', mode === t ? 'bg-raised text-ink shadow-sm ring-1 ring-line' : 'text-soft hover:text-ink')}><Icon className="size-4" aria-hidden />{name}</button>)}</div>;
+  return <div className="grid grid-cols-2 gap-1 rounded-xl bg-side-on/70 p-1" role="group" aria-label="Appearance">{[['light', Sun, 'Light'], ['dark', Moon, 'Dark']].map(([t, Icon, name]) => <button key={t} type="button" aria-pressed={mode === t} onClick={(e) => { e.stopPropagation(); theme.set(t); setMode(t); haptic(); }} className={cx('flex h-9 items-center justify-center gap-2 rounded-lg text-sm font-medium', mode === t ? 'bg-raised text-ink shadow-sm ring-1 ring-line' : 'text-soft hover:text-ink')}><Icon className="size-4" aria-hidden />{name}</button>)}</div>;
 }
 
 /** Phone menu: who is signed in, the sections as tiles, then appearance and sign out. */
@@ -150,19 +158,20 @@ function Drawer({ groups, onClose }) {
     <div className="fixed inset-0 z-40 lg:hidden">
       <div className="drawer-fade absolute inset-0 bg-black/45" onClick={onClose} />
       <aside aria-label="Menu" className="drawer-in absolute inset-y-0 left-0 flex w-[19rem] max-w-[86vw] flex-col overflow-hidden rounded-r-3xl bg-side text-side-ink shadow-pop">
-        <div className="relative bg-linear-to-br from-brand to-[color-mix(in_oklab,var(--brand)_55%,#7c3aed)] px-5 pt-[calc(var(--sat)_+_1rem)] pb-5 text-white">
-          <button type="button" aria-label="Close menu" onClick={onClose} className="absolute top-[calc(var(--sat)_+_0.75rem)] right-3 grid size-9 place-items-center rounded-full bg-white/15 hover:bg-white/25"><X className="size-5" aria-hidden /></button>
+        <div className="relative overflow-hidden border-b border-side-line bg-linear-to-br from-[color-mix(in_oklab,var(--brand)_34%,var(--surface))] to-[color-mix(in_oklab,var(--brand)_18%,var(--surface))] px-5 pt-[calc(var(--sat)_+_1.1rem)] pb-5 text-ink">
+          <span aria-hidden className="pointer-events-none absolute -top-10 -right-8 size-36 rounded-full bg-surface/35" /><span aria-hidden className="pointer-events-none absolute -bottom-14 left-20 size-28 rounded-full bg-surface/25" />
+          <button type="button" aria-label="Close menu" onClick={onClose} className="absolute top-[calc(var(--sat)_+_0.75rem)] right-3 grid size-9 place-items-center rounded-full bg-surface/70 text-ink shadow-sm hover:bg-surface"><X className="size-5" aria-hidden /></button>
           {staff ? <button type="button" onClick={() => setPhoto(true)} aria-label={me.user.photo ? 'Change profile photo' : 'Add a profile photo'} className="relative block rounded-full active:scale-95">
-            <Face name={me.user.name} photo={me.user.photo} className="size-16 bg-white/20 text-xl ring-2 ring-white/50" />
+            <Face name={me.user.name} photo={me.user.photo} className="size-16 bg-surface text-xl text-brand-text ring-[3px] ring-white shadow-lg" />
             <span aria-hidden className="absolute -right-0.5 -bottom-0.5 grid size-6 place-items-center rounded-full bg-white text-brand shadow-md"><Camera className="size-3.5" /></span>
-          </button> : <Face name={me.user.name} photo={me.user.photo} className="size-14 bg-white/20 text-xl ring-2 ring-white/40" />}
-          <p className="mt-3 truncate text-lg font-semibold">{me.user.name}</p>
-          <p className="truncate text-sm text-white/80">{me.role || 'Staff'}{me.vendor?.name ? ` · ${me.vendor.name}` : ''}</p>
+          </button> : <Face name={me.user.name} photo={me.user.photo} className="size-14 bg-surface text-xl text-brand-text ring-2 ring-white" />}
+          <p className="relative mt-3 truncate text-lg font-bold">{me.user.name}</p>
+          <p className="relative mt-1 flex min-w-0 items-center gap-2 text-sm text-soft"><span className="shrink-0 rounded-full bg-surface px-2.5 py-0.5 text-xs font-semibold text-brand-text shadow-sm ring-1 ring-brand/25">{me.role || 'Staff'}</span>{me.vendor?.name && <span className="truncate">{me.vendor.name}</span>}</p>
         </div>
         <SideNav groups={groups} tiles />
-        <div className="space-y-2 border-t border-side-line px-4 pt-3 pb-[calc(var(--sab)_+_0.75rem)]">
+        <div className="space-y-2.5 border-t border-side-line px-4 pt-3 pb-[calc(var(--sab)_+_0.75rem)]">
           <ThemeSwitch />
-          <button type="button" onClick={signOut} className="flex h-11 w-full items-center justify-center gap-2 rounded-xl text-[15px] font-medium text-bad hover:bg-bad-wash"><LogOut className="size-4" aria-hidden />Sign out</button>
+          <button type="button" onClick={signOut} className="nav-item flex h-11 w-full items-center justify-center gap-2 rounded-xl bg-surface text-[15px] font-semibold text-bad ring-1 ring-bad/20 hover:bg-bad-wash"><LogOut className="size-4" aria-hidden />Sign out</button>
         </div>
       </aside>
       {photo && <PhotoDialog onClose={() => setPhoto(false)} />}

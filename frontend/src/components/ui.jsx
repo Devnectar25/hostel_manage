@@ -13,7 +13,7 @@ export const cx = (...c) => c.filter(Boolean).join(' ');
 
 const BUTTON = {
   primary: 'btn-brand text-on-brand hover:brightness-110 active:brightness-95',
-  plain: 'border border-line bg-surface text-ink shadow-[0_1px_2px_rgb(15_23_42/0.05)] hover:border-line-strong hover:bg-sunken',
+  plain: 'border border-brand/25 bg-brand-wash text-brand-text shadow-[0_1px_2px_rgb(15_23_42/0.05)] hover:border-brand/45 hover:bg-brand-soft',
   ghost: 'text-soft hover:bg-sunken hover:text-ink',
   danger: 'border border-bad/40 bg-surface text-bad hover:bg-bad-wash',
   'danger-solid': 'bg-bad text-surface hover:brightness-110',
@@ -96,18 +96,25 @@ export const Load = ({ query, children }) => (query.data !== undefined && query.
 export const Note = ({ tone = 'info', title, children, action, className }) => <div className={cx('flex flex-wrap items-center justify-between gap-3 rounded-lg px-4 py-3 text-[15px]', BADGE[tone], className)}><div className="min-w-0 flex-1 basis-60">{title && <p className="font-semibold">{title}</p>}{children && <div className={tone === 'plain' ? '' : 'text-ink/85'}>{children}</div>}</div>{action}</div>;
 
 /** One figure. `part` (0–100) adds a thin bar under it. */
-export const Stat = ({ label, value, note, tone, icon, part, to }) => {
-  const As = to ? NavLink : 'div';
+/** Card colours by tone: a soft wash from the top-left corner, a round icon tile and a faint wave. Matches TintStat in bars.jsx. */
+const STAT_TINT = {
+  brand: ['from-brand-wash', 'bg-brand-soft text-brand-text', 'text-brand'], good: ['from-good-wash', 'bg-good/15 text-good', 'text-good'], info: ['from-info-wash', 'bg-info/15 text-info', 'text-info'],
+  warn: ['from-warn-wash', 'bg-warn/15 text-warn', 'text-warn'], bad: ['from-bad-wash', 'bg-bad/15 text-bad', 'text-bad'],
+};
+export const Stat = ({ label, value, note, tone, icon: Icon, part, to }) => {
+  const As = to ? NavLink : 'div'; const [wash, tile, ink] = STAT_TINT.brand; // One blue look for every card; tone colours the value.
+  const badge = Icon && <span aria-hidden className={cx('grid size-11 shrink-0 place-items-center rounded-full', tile)}><Icon className="size-[1.35rem]" /></span>;
   return (
-    <As {...(to ? { to } : {})} className={cx('flex min-w-0 flex-col rounded-2xl border border-line bg-surface p-4 shadow-low', to && 'hover:border-brand-text')}>
-      {icon && <span className="mb-2.5 sm:hidden"><IconTile icon={icon} tone={tone} /></span>}
-      <span className="flex items-start justify-between gap-2"><span className="min-w-0"><span className="block text-[15px] text-soft">{label}</span><span className={cx('mt-0.5 block text-2xl leading-tight font-semibold tracking-tight sm:text-[1.7rem]', tone === 'bad' && 'text-bad', tone === 'good' && 'text-good')}>{value}</span></span>{icon && <span className="max-sm:hidden"><IconTile icon={icon} tone={tone} /></span>}</span>
-      {part != null && <span aria-hidden className="mt-2.5 block h-1.5 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(Math.max(part, 0), 100)}%` }} /></span>}
-      {note && <span className="mt-1.5 text-sm text-faint">{note}</span>}
+    <As {...(to ? { to } : {})} className={cx('relative flex min-w-0 flex-col overflow-hidden rounded-2xl border border-line bg-linear-to-br to-surface to-75% p-4 shadow-low', wash, to && 'hover:border-brand-text')}>
+      <svg aria-hidden viewBox="0 0 200 80" preserveAspectRatio="none" className={cx('pointer-events-none absolute right-0 bottom-0 h-12 w-3/5 opacity-[0.13]', ink)}><path d="M0 80 C40 66 64 34 112 38 S172 12 200 8 V80Z" fill="currentColor" /></svg>
+      {badge && <span className="relative mb-2.5 sm:hidden">{badge}</span>}
+      <span className="relative flex items-start justify-between gap-2"><span className="min-w-0"><span className="block text-[15px] font-medium text-soft">{label}</span><span className={cx('mt-0.5 block text-2xl leading-tight font-bold tracking-tight sm:text-[1.7rem]', tone === 'bad' && 'text-bad', tone === 'good' && 'text-good')}>{value}</span></span>{badge && <span className="max-sm:hidden">{badge}</span>}</span>
+      {part != null && <span aria-hidden className="relative mt-2.5 block h-1.5 overflow-hidden rounded-full bg-surface/70"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(Math.max(part, 0), 100)}%` }} /></span>}
+      {note && <span className="relative mt-1.5 text-sm text-soft">{note}</span>}
     </As>
   );
 };
-/** A row of figures. */
+
 export const Stats = ({ children }) => <div className="mb-5 grid grid-cols-2 gap-3 md:grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] lg:gap-4 max-md:[&>*:last-child:nth-child(odd)]:col-span-2">{children}</div>;
 
 export const Avatar = ({ name, photo, size = 'size-9' }) => (photo ? <img src={fileUrl(photo)} alt="" className={cx('shrink-0 rounded-full bg-sunken object-cover', size)} /> : <span aria-hidden className={cx('grid shrink-0 place-items-center rounded-full bg-brand-wash text-sm font-semibold text-brand-text', size)}>{initials(name)}</span>);
@@ -140,7 +147,7 @@ function TabRow({ children, label, role, bar }) {
 }
 /** `bar` joins the tabs to the top bar of the page. */
 export const LinkTabs = ({ items, label = 'Section', bar }) => (items.length > 1 ? <nav><TabRow label={label} bar={bar}>{items.map((t, i) => <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => tabClass(isActive, tabSpan(i, items.length))}>{t.label}</NavLink>)}</TabRow></nav> : null);
-export const Tabs = ({ items, value, onChange, label }) => <TabRow role="tablist" label={label}>{items.map((t, i) => <button key={t.value} type="button" role="tab" aria-selected={t.value === value} onClick={() => onChange(t.value)} className={tabClass(t.value === value, tabSpan(i, items.length))}>{t.label}{t.count > 0 && <span className="num rounded-md bg-sunken px-1.5 text-[13px] text-soft">{number(t.count)}</span>}</button>)}</TabRow>;
+export const Tabs = ({ items, value, onChange, label }) => <TabRow role="tablist" label={label}>{items.map((t, i) => <button key={t.value} type="button" role="tab" aria-selected={t.value === value} onClick={() => onChange(t.value)} className={tabClass(t.value === value, tabSpan(i, items.length))}>{t.icon && <t.icon className="size-[1.1rem] shrink-0" aria-hidden />}{t.label}{t.count > 0 && <span className="num rounded-md bg-sunken px-1.5 text-[13px] text-soft">{number(t.count)}</span>}</button>)}</TabRow>;
 export const Segmented = ({ options, value, onChange, label, full }) => <div role="group" aria-label={label} className={cx('max-w-full gap-0.5 rounded-xl bg-sunken p-1', full ? 'flex' : 'inline-flex flex-wrap')}>{options.map((o) => <button key={o.value} type="button" aria-pressed={o.value === value} onClick={() => onChange(o.value)} className={cx(full ? 'h-10 flex-1' : 'h-8', 'rounded-lg px-3 text-sm font-medium whitespace-nowrap', o.value === value ? 'bg-raised text-ink shadow-sm ring-1 ring-line' : 'text-soft hover:text-ink')}>{o.label}</button>)}</div>;
 
 /** Modal dialog. `side` slides in from the right for record details. */
@@ -219,12 +226,15 @@ export function Pager({ page, size, total, onPage }) {
   );
 }
 
+/** Whether this browser has the popover API (Chrome 114+). Checked once: older WebViews throw on ':popover-open'. */
+const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
 /** Messages sit in the top layer so open dialogs never cover them. */
 export function Toasts() {
   const items = useToasts(); const ref = useRef(null);
-  useEffect(() => { const el = ref.current; if (el?.matches(':popover-open')) el.hidePopover(); if (items.length) el?.showPopover(); }, [items]);
+  // Older Android WebViews have no popover support: there the messages are a plain layer above the page instead.
+  useEffect(() => { const el = ref.current; if (!POPOVER || !el) return; if (el.matches(':popover-open')) el.hidePopover(); if (items.length) el.showPopover(); }, [items]);
   const last = items.at(-1); useEffect(() => { if (last && last.tone !== 'info') haptic(last.tone === 'bad' ? 'error' : 'success'); }, [last]);
-  return <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(5rem_+_var(--sab))] m-0 mx-auto w-[min(26rem,92vw)] space-y-2 border-0 bg-transparent p-0 sm:bottom-6">{items.map((t) => <div key={t.id} className="flex items-start gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-ink shadow-pop">{t.tone === 'bad' ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden /> : t.tone === 'info' ? <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden /> : <Check className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />}<p className="min-w-0 flex-1 wrap-break-word">{t.text}</p><button type="button" aria-label="Dismiss" className="text-faint hover:text-ink" onClick={() => dismiss(t.id)}><X className="size-4" /></button></div>)}</div>;
+  return <div ref={ref} popover={POPOVER ? 'manual' : undefined} role="status" aria-live="polite" className="fixed inset-x-0 z-[200] top-auto bottom-[calc(5rem_+_var(--sab))] m-0 mx-auto w-[min(26rem,92vw)] space-y-2 border-0 bg-transparent p-0 sm:bottom-6">{items.map((t) => <div key={t.id} className="flex items-start gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-ink shadow-pop">{t.tone === 'bad' ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden /> : t.tone === 'info' ? <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden /> : <Check className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />}<p className="min-w-0 flex-1 wrap-break-word">{t.text}</p><button type="button" aria-label="Dismiss" className="text-faint hover:text-ink" onClick={() => dismiss(t.id)}><X className="size-4" /></button></div>)}</div>;
 }
 /** Simple static table for figures already loaded. */
 /**
