@@ -20,7 +20,7 @@ function HistoryDialog({ id, onClose }) {
             {p.registered ? <p className="text-soft">Registered {dateTime(p.profile.registered_at)}{p.profile.registered_by ? ` by ${p.profile.registered_by}` : ''}. Consent recorded {dateTime(p.profile.consent_at)}.</p> : <p className="text-soft">No face registered.</p>}
             {p.locked && <Note tone="warn" className="mt-3" title="Face check is locked">Too many failed checks in the last 15 minutes. Mark this resident in person, or update their face if their appearance has changed.</Note>}
           </div>
-          {p.samples.length > 0 && <Card title="Samples" flush><PlainTable columns={[{ key: 'kind', label: 'Angle', show: (r) => humanize(r.kind.replace('2', ' again')) }, { key: 'status', label: 'Status', show: (r) => <Badge tone={r.status === 'active' ? 'good' : 'plain'}>{humanize(r.status)}</Badge> }, { key: 'created_at', label: 'Added', show: (r) => dateTime(r.created_at) }]} rows={p.samples} /></Card>}
+          {p.samples.length > 0 && <Card title="Samples" flush><PlainTable columns={[{ key: 'kind', label: 'Sample', show: (r) => SAMPLE_NAME[r.kind] ?? humanize(r.kind) }, { key: 'status', label: 'Status', show: (r) => <Badge tone={r.status === 'active' ? 'good' : 'plain'}>{humanize(r.status)}</Badge> }, { key: 'created_at', label: 'Added', show: (r) => dateTime(r.created_at) }]} rows={p.samples} /></Card>}
           <Card title="History" flush>
             <PlainTable empty="Nothing yet" columns={[{ key: 'at', label: 'When', show: (r) => dateTime(r.at) }, { key: 'action', label: 'What', show: (r) => <span>{ACTION[r.action] ?? humanize(r.action)} <Badge tone={['verified', 'registered'].includes(r.status) ? 'good' : r.status === 'rejected' ? 'bad' : 'plain'}>{humanize(r.status)}</Badge>{r.reason && <span className="block text-sm text-soft">{r.reason}</span>}</span> }, { key: 'similarity', label: 'Match', show: (r) => pct(r.similarity) }, { key: 'user_name', label: 'By' }]} rows={p.history} />
           </Card>
@@ -97,6 +97,9 @@ function Failures() {
     )}</Load>
   );
 }
+
+/** Older registrations also have side samples. */
+const SAMPLE_NAME = { front: 'Straight 1', front2: 'Straight 2', front3: 'Straight 3', left: 'Turned left', right: 'Turned right' };
 
 export function FaceAdmin() {
   const [tab, setTab] = useState('residents');

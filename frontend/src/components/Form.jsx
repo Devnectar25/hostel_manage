@@ -6,6 +6,7 @@ import { today } from '../lib/format.js';
 import { useSession } from '../lib/session.jsx';
 import { Button, Dialog, Note, cx } from './ui.jsx';
 import { Input } from './inputs.jsx';
+import { LocationPicker } from './LocationPicker.jsx';
 
 const WIDE = new Set(['textarea', 'items', 'files', 'file', 'audience', 'refs', 'tags', 'multi', 'json', 'rating']);
 /** Required dates that start as today. */
@@ -69,6 +70,7 @@ export function Form({ fields: given, initial, onSubmit, onCancel, submit = 'Sav
           </Field>
         ))}
       </div>
+      {fields.latitude && fields.longitude && <LocationPicker lat={values.latitude} lng={values.longitude} onPick={(a, b) => { set('latitude', a); set('longitude', b); }} />}
       {aside?.(values, set)}
       <div className="mt-6 flex flex-wrap justify-end gap-2">
         {onCancel && <Button onClick={onCancel}>Cancel</Button>}

@@ -9,8 +9,8 @@ export async function loadFace() {
   loading ??= (async () => {
     const { Human } = await import('@vladmandic/human');
     const config = {
-      modelBasePath: '/models/face/', debug: false, cacheSensitivity: 0, filter: { enabled: true, flip: false },
-      face: { enabled: true, detector: { rotation: true, maxDetected: 3, minConfidence: 0.4, return: false }, mesh: { enabled: true }, iris: { enabled: true }, description: { enabled: false }, emotion: { enabled: false }, antispoof: { enabled: false }, liveness: { enabled: false }, attention: { enabled: false } },
+      modelBasePath: '/models/face/', debug: false, cacheSensitivity: 0, filter: { enabled: false },
+      face: { enabled: true, detector: { rotation: true, maxDetected: 3, minConfidence: 0.4, return: false }, mesh: { enabled: true }, iris: { enabled: false }, description: { enabled: false }, emotion: { enabled: false }, antispoof: { enabled: false }, liveness: { enabled: false }, attention: { enabled: false } },
       body: { enabled: false }, hand: { enabled: false }, object: { enabled: false }, gesture: { enabled: false }, segmentation: { enabled: false },
     };
     // WebGL is fast on phones; the plain CPU backend is a slow but dependable fallback.
@@ -21,6 +21,9 @@ export async function loadFace() {
   })();
   try { return await loading; } catch (e) { loading = null; throw e; }
 }
+
+/** Starts loading the models early (on a screen that leads to a face check), so the check itself opens quickly. */
+export const preloadFace = () => { loadFace().catch(() => {}); };
 
 /** Measures one canvas frame: how many faces, and for one face its size, head turn and eye openness. */
 export async function measure(canvas) {

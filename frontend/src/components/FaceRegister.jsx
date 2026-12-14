@@ -1,14 +1,14 @@
-// Staff register (or re-register) a resident's face in person: consent, four guided samples, then the server checks them.
+// Staff register (or re-register) a resident's face in person: consent, three straight-on samples, then the server checks them.
 import { useState } from 'react';
 import { ScanFace, ShieldCheck } from 'lucide-react';
-import { SAMPLES, sampleOk } from '../../../shared/face.js';
+import { SAMPLES, sampleOk, straightHint } from '../../../shared/face.js';
 import { api } from '../lib/api.js';
 import { haptic } from '../lib/native.js';
 import { toast } from '../lib/toast.js';
 import { FaceCapture } from './FaceCapture.jsx';
 import { Button, Dialog, Note, Segmented } from './ui.jsx';
 
-const STEPS = SAMPLES.map((s) => ({ key: s.kind, text: s.text, ok: (m) => sampleOk(s.kind, m), hold: 4 }));
+const STEPS = SAMPLES.map((s) => ({ key: s.kind, text: s.text, ok: (m) => sampleOk(s.kind, m), why: straightHint, hold: 3 }));
 
 export function FaceRegister({ resident, update, onClose, onDone }) {
   const [stage, setStage] = useState('consent'); const [consent, setConsent] = useState(false); const [mode, setMode] = useState('replace'); const [reason, setReason] = useState('');
@@ -27,7 +27,7 @@ export function FaceRegister({ resident, update, onClose, onDone }) {
       footer={stage === 'consent' ? <><Button onClick={onClose}>Cancel</Button><Button kind="primary" icon={ScanFace} disabled={!ready} onClick={() => setStage('capture')}>Start camera</Button></> : <Button onClick={onClose}>Cancel</Button>}>
       {stage === 'consent' && (
         <div className="space-y-4">
-          <Note tone="info" title="How face data is kept">The resident's face is stored as an encrypted template made from four pictures, never as a photo. It is used only to check them in, and it is deleted when they leave or ask for it.</Note>
+          <Note tone="info" title="How face data is kept">The resident's face is stored as an encrypted template made from three pictures, never as a photo. It is used only to check them in, and it is deleted when they leave or ask for it.</Note>
           {update && (
             <div className="space-y-3">
               <Segmented full label="How to update" value={mode} onChange={setMode} options={[{ value: 'replace', label: 'Replace the old samples' }, { value: 'add', label: 'Add to them' }]} />

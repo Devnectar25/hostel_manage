@@ -9,11 +9,11 @@
   --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   color-scheme: light;
-  --brand: #1557c7; /* replaced by the vendor's colour at sign-in */
-  --on-brand: #ffffff;
+  --brand: #34b3ea; /* replaced by the vendor's colour at sign-in */
+  --on-brand: #10201c; /* dark text: white is hard to read on a light brand colour */
   --page: #f6f8fb; --surface: #ffffff; --raised: #ffffff; --sunken: #f1f4f8; --line: #e5e9f0; --line-strong: #cdd5e0;
   --ink: #0f1a2e; --soft: #475569; --faint: #5f6e84;
-  --brand-text: color-mix(in oklab, var(--brand) 82%, #000);
+  --brand-text: color-mix(in oklab, var(--brand) 62%, #0b1220);
   --brand-wash: color-mix(in oklab, var(--brand) 8%, var(--surface));
   --brand-hi: color-mix(in oklab, var(--brand) 82%, #fff); --brand-glow: color-mix(in oklab, var(--brand) 38%, transparent);
   --good: #0a7a2f; --good-wash: #e5f5e9; --warn: #8a5300; --warn-wash: #fdf1d6; --bad: #b3261e; --bad-wash: #fdeae8; --info: #1d5fb4; --info-wash: #e7f0fc;
