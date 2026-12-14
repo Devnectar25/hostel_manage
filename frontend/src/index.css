@@ -24,7 +24,7 @@
   --hero: radial-gradient(36rem 18rem at 0% 0%, color-mix(in oklab, var(--brand) 13%, transparent), transparent 70%), linear-gradient(115deg, color-mix(in oklab, var(--brand) 8%, #ffffff), #ffffff 70%);
   --login: radial-gradient(60rem 30rem at 100% 0%, color-mix(in oklab, var(--brand) 10%, transparent), transparent 70%);
   /* Hostel picture */
-  --s-sky1: #a8c8ec; --s-sky2: #d5e6f7; --s-sky3: #fcefdf; --s-far: #c2d6ee; --s-far2: #a3bfe2; --s-wall: #fdf7ef; --s-shade: #e9dccb; --s-side: #d3c2ad; --s-trim: #1d4f9e; --s-frame: #ffffff; --s-glass: #86a9d4; --s-lit: #ffe39a; --s-shape: #6a4a34; --s-rail: #23395c; --s-leaf: #86b4a6; --s-leaf2: #6a9d8f; --s-trunk: #6b4f3c; --s-ground: #1e3a64; --s-path: #ebe0cf;
+  --s-sky1: #a8c8ec; --s-sky2: #d5e6f7; --s-sky3: #fcefdf; --s-far: #c2d6ee; --s-far2: #a3bfe2; --s-wall: #fdf7ef; --s-shade: #e9dccb; --s-side: #d3c2ad; --s-trim: color-mix(in oklab, var(--brand) 72%, #06324d); --s-frame: #ffffff; --s-glass: color-mix(in oklab, var(--brand) 45%, #b9d3e6); --s-lit: #ffe39a; --s-shape: #6a4a34; --s-rail: color-mix(in oklab, var(--brand) 30%, #102536); --s-leaf: #86b4a6; --s-leaf2: #6a9d8f; --s-trunk: #6b4f3c; --s-ground: color-mix(in oklab, var(--brand) 42%, #0a2236); --s-path: #ebe0cf;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -39,7 +39,7 @@
   --brand-hi: color-mix(in oklab, var(--brand) 85%, #fff);
   --hero: radial-gradient(36rem 18rem at 0% 0%, color-mix(in oklab, var(--brand) 32%, transparent), transparent 70%), linear-gradient(115deg, #141c2c, #0e131d);
   --login: radial-gradient(60rem 30rem at 100% 0%, color-mix(in oklab, var(--brand) 18%, transparent), transparent 70%);
-  --s-sky1: #050c1e; --s-sky2: #0f2347; --s-sky3: #2b4677; --s-far: #16294d; --s-far2: #0f1f3d; --s-wall: #4a5873; --s-shade: #38445c; --s-side: #2b3548; --s-trim: #4f7be6; --s-frame: #dfe5f0; --s-glass: #142542; --s-lit: #ffcb62; --s-shape: #6a3f24; --s-rail: #0a1222; --s-leaf: #1d4550; --s-leaf2: #14343f; --s-trunk: #2c211b; --s-ground: #070d1b; --s-path: #38445c;
+  --s-sky1: #050c1e; --s-sky2: #0f2347; --s-sky3: #2b4677; --s-far: #16294d; --s-far2: #0f1f3d; --s-wall: #4a5873; --s-shade: #38445c; --s-side: #2b3548; --s-trim: color-mix(in oklab, var(--brand) 80%, #0b2a40); --s-frame: #dfe5f0; --s-glass: #142542; --s-lit: #ffcb62; --s-shape: #6a3f24; --s-rail: #0a1222; --s-leaf: #1d4550; --s-leaf2: #14343f; --s-trunk: #2c211b; --s-ground: #070d1b; --s-path: #38445c;
 }
 
 @theme inline {

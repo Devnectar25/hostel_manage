@@ -219,12 +219,15 @@ export function Pager({ page, size, total, onPage }) {
   );
 }
 
+/** Whether this browser has the popover API (Chrome 114+). Checked once: older WebViews throw on ':popover-open'. */
+const POPOVER = typeof HTMLElement !== 'undefined' && 'showPopover' in HTMLElement.prototype;
 /** Messages sit in the top layer so open dialogs never cover them. */
 export function Toasts() {
   const items = useToasts(); const ref = useRef(null);
-  useEffect(() => { const el = ref.current; if (el?.matches(':popover-open')) el.hidePopover(); if (items.length) el?.showPopover(); }, [items]);
+  // Older Android WebViews have no popover support: there the messages are a plain layer above the page instead.
+  useEffect(() => { const el = ref.current; if (!POPOVER || !el) return; if (el.matches(':popover-open')) el.hidePopover(); if (items.length) el.showPopover(); }, [items]);
   const last = items.at(-1); useEffect(() => { if (last && last.tone !== 'info') haptic(last.tone === 'bad' ? 'error' : 'success'); }, [last]);
-  return <div ref={ref} popover="manual" role="status" aria-live="polite" className="fixed inset-x-0 top-auto bottom-[calc(5rem_+_var(--sab))] m-0 mx-auto w-[min(26rem,92vw)] space-y-2 border-0 bg-transparent p-0 sm:bottom-6">{items.map((t) => <div key={t.id} className="flex items-start gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-ink shadow-pop">{t.tone === 'bad' ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden /> : t.tone === 'info' ? <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden /> : <Check className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />}<p className="min-w-0 flex-1 wrap-break-word">{t.text}</p><button type="button" aria-label="Dismiss" className="text-faint hover:text-ink" onClick={() => dismiss(t.id)}><X className="size-4" /></button></div>)}</div>;
+  return <div ref={ref} popover={POPOVER ? 'manual' : undefined} role="status" aria-live="polite" className="fixed inset-x-0 z-[200] top-auto bottom-[calc(5rem_+_var(--sab))] m-0 mx-auto w-[min(26rem,92vw)] space-y-2 border-0 bg-transparent p-0 sm:bottom-6">{items.map((t) => <div key={t.id} className="flex items-start gap-3 rounded-xl border border-line bg-raised px-4 py-3 text-ink shadow-pop">{t.tone === 'bad' ? <AlertTriangle className="mt-0.5 size-5 shrink-0 text-bad" aria-hidden /> : t.tone === 'info' ? <Info className="mt-0.5 size-5 shrink-0 text-info" aria-hidden /> : <Check className="mt-0.5 size-5 shrink-0 text-good" aria-hidden />}<p className="min-w-0 flex-1 wrap-break-word">{t.text}</p><button type="button" aria-label="Dismiss" className="text-faint hover:text-ink" onClick={() => dismiss(t.id)}><X className="size-4" /></button></div>)}</div>;
 }
 /** Simple static table for figures already loaded. */
 /**
