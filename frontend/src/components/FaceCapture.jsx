@@ -7,7 +7,8 @@ import { haptic } from '../lib/native.js';
 import { Button, Note, cx } from './ui.jsx';
 
 /**
- * steps: [{ key, text, ok(measure), hold }] — `hold` is how many good frames in a row before capturing (1 for a blink).
+ * steps: [{ key, text, ok(measure), why(measure), hold }] — `hold` is how many good frames in a row before capturing;
+ * `why` says what to change when the face is clear but the step is not yet done.
  * onDone([{ key, image }]) with JPEG data URLs. `deadline` (ms) stops a check that took too long. `facing` picks the camera.
  */
 export function FaceCapture({ steps, onDone, deadline, facing: startFacing = 'user', canSwitch }) {
@@ -18,9 +19,10 @@ export function FaceCapture({ steps, onDone, deadline, facing: startFacing = 'us
     let gone = false; let stream = null; setState('starting'); setError(null);
     (async () => {
       try {
+        const models = loadFace(); models.catch(() => {}); // loads while the camera starts
         stream = await openCamera(facing); if (gone) return;
         video.current.srcObject = stream; await video.current.play().catch(() => {});
-        setState('loading'); await loadFace(); if (!gone) setState('running');
+        setState('loading'); await models; if (!gone) setState('running');
       } catch (e) { if (!gone) { setError(e.message); setState('error'); } }
     })();
     return () => { gone = true; stream?.getTracks().forEach((t) => t.stop()); };
@@ -39,10 +41,12 @@ export function FaceCapture({ steps, onDone, deadline, facing: startFacing = 'us
       const step = steps[i];
       const problem = m.faces === 0 ? 'Bring your face into the oval' : m.faces > 1 ? 'Only one face should be in view' : m.unclear ? 'Hold still' : m.share < FACE.MIN_FACE_SHARE ? 'Move closer' : '';
       const ok = !problem && step.ok(m);
-      setHint(problem); setGood(!problem); streak = ok ? streak + 1 : 0;
-      if (streak >= (step.hold ?? 3)) {
+      // A clear face that is not yet right is told what to change, instead of waiting with no hint.
+      setHint(problem || (ok ? '' : step.why?.(m) ?? '')); setGood(ok); streak = ok ? streak + 1 : 0;
+      if (streak >= (step.hold ?? 2)) {
         frames.push({ key: step.key, image: toJpeg(canvas) }); haptic(); streak = 0; i += 1; setAt(i);
         if (i >= steps.length) { stop = true; setState('done'); onDone(frames); return; }
+        setTimeout(tick, 300); return; // a short gap, so each picture is a little different
       }
       setTimeout(tick, 40);
     };

@@ -1,1 +1,1 @@
-{ "name": "Hostel", "short_name": "Hostel", "start_url": "/", "display": "standalone", "background_color": "#f5f8fd", "theme_color": "#1557c7", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }
+{ "name": "Hostel", "short_name": "Hostel", "start_url": "/", "display": "standalone", "background_color": "#f5f8fd", "theme_color": "#34b3ea", "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }] }

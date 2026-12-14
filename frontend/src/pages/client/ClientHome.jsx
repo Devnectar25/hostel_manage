@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CalendarCheck, DoorOpen, LogIn, LogOut, ScanFace, ChevronRight, ClipboardList, Coffee, Cookie, Luggage, MapPin, Megaphone, MessageSquareHeart, Package, QrCode, ReceiptIndianRupee, Soup, UserPlus, UsersRound, Utensils } from 'lucide-react';
 import { HostelScene } from '../../components/HostelScene.jsx';
 import { Qr } from '../../components/extras.jsx';
 import { CameraDialog } from '../../components/inputs.jsx';
 import { FaceCheckIn } from '../../components/FaceCheckIn.jsx';
+import { preloadFace } from '../../lib/face.js';
 import { Button, Card, Dialog, IconTile, Load, Note, RoomTag, cx } from '../../components/ui.jsx';
 import { api, upload, useAct, useApi } from '../../lib/api.js';
 import { date, dateTime, humanize, money, plural, toLocalInput, today } from '../../lib/format.js';
@@ -23,6 +24,7 @@ function CheckIn({ call, selfie, face, faceRegistered }) {
 
 /** The resident checks out of or back into the hostel by themselves: face check and location, no guard needed. */
 function GateCard({ gate, registered, enabled }) {
+  useEffect(() => { if (!enabled || !registered) return undefined; const t = setTimeout(preloadFace, 1500); return () => clearTimeout(t); }, [enabled, registered]);
   const [going, setGoing] = useState(null); // fixed when opened, so the dialog does not flip once the entry is saved
   const text = gate.inside ? 'Inside the hostel' : 'Out of the hostel';
   const since = gate.since ? `Since ${dateTime(gate.since)}` : 'No entries yet';
