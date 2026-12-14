@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { Activity, ArrowLeft, BedDouble, Boxes, ChevronRight, ClipboardCheck, ClipboardList, Download, FileBarChart, Hotel, Luggage, MessageCircleHeart, Package, ReceiptIndianRupee, ReceiptText, Scale, Siren, UsersRound, Wallet, WashingMachine, Zap, BookOpen, PiggyBank, CalendarX, Users, FileDown, FileUp, LogIn, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react';
-import { Bars, ChartCard } from '../components/bars.jsx';
-import { TimeChart } from '../components/charts.jsx';
+import { Activity, ArrowLeft, ArrowLeftRight, Building2, CalendarDays, ChartColumn, ChefHat, Clock, Hourglass, Lightbulb, PieChart, Star, Utensils, BedDouble, Boxes, ChevronRight, ClipboardCheck, ClipboardList, Download, FileBarChart, Hotel, Luggage, MessageCircleHeart, Package, ReceiptIndianRupee, ReceiptText, Scale, Siren, UsersRound, Wallet, WashingMachine, Zap, BookOpen, PiggyBank, CalendarX, Users, FileDown, FileUp, LogIn, LogOut, Pencil, Plus, Trash2, X } from 'lucide-react';
+import { Bars, ChartCard, TintStat } from '../components/bars.jsx';
+import { AreaTrend, TimeChart } from '../components/charts.jsx';
 import { ExportMenu } from '../components/ExportMenu.jsx';
 import { SearchBox, useFilters } from '../components/ResourceList.jsx';
-import { Button, Card, Dialog, Empty, IconTile, Load, Note, PageHeader, Pager, PlainTable, Segmented, Stat, Stats, Status, PAGE_SIZE } from '../components/ui.jsx';
+import { Button, Card, Dialog, Empty, IconTile, Load, Note, PageHeader, Pager, PlainTable, Stat, Stats, Status, PAGE_SIZE, cx } from '../components/ui.jsx';
 import { download, facility, qs, useApi } from '../lib/api.js';
 import { addDays, date, dateTime, humanize, isoDay, time, money, moneyShort, monthName, monthShort, monthStart, number, plural, shortDate, today } from '../lib/format.js';
 import { useSession } from '../lib/session.jsx';
@@ -14,38 +14,65 @@ const PRESETS = [['month', 'This month', () => [monthStart(), today()]], ['30', 
 /** One date filter used above charts and reports. */
 export function Range({ value, onChange }) {
   const [from, to] = value; const on = PRESETS.find(([, , g]) => { const [a, b] = g(); return a === from && b === to; })?.[0];
-  return <div className="flex flex-wrap items-center gap-2 max-sm:w-full"><Segmented label="Period" value={on} onChange={(k) => onChange(PRESETS.find((p) => p[0] === k)[2]())} options={PRESETS.map(([v, label]) => ({ value: v, label }))} /><div className="flex items-center gap-2 max-sm:w-full"><input type="date" aria-label="From date" className="input w-40 max-sm:min-w-0 max-sm:flex-1" value={from} max={to} onChange={(e) => e.target.value && onChange([e.target.value, to])} /><span className="text-soft">to</span><input type="date" aria-label="To date" className="input w-40 max-sm:min-w-0 max-sm:flex-1" value={to} min={from} onChange={(e) => e.target.value && onChange([from, e.target.value])} /></div></div>;
+  return (
+    <div className="flex flex-wrap items-center gap-3 max-sm:w-full">
+      {/* Phones: separate pills that wrap neatly; wider screens: one rounded strip. */}
+      <div role="group" aria-label="Period" className="flex flex-wrap gap-2 sm:gap-0.5 sm:rounded-full sm:bg-sunken sm:p-1">
+        {PRESETS.map(([k, label, g]) => <button key={k} type="button" aria-pressed={on === k} onClick={() => onChange(g())} className={cx('nav-item h-9 rounded-full px-3.5 text-sm font-medium whitespace-nowrap sm:h-8', on === k ? 'btn-brand font-semibold text-on-brand' : 'bg-surface text-soft ring-1 ring-line hover:text-ink sm:bg-transparent sm:ring-0')}>{label}</button>)}
+      </div>
+      <div className="grid items-center gap-2 max-sm:w-full max-sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] sm:flex">
+        <input type="date" aria-label="From date" className="input min-w-0 sm:w-40" value={from} max={to} onChange={(e) => e.target.value && onChange([e.target.value, to])} />
+        <span className="text-sm text-soft">to</span>
+        <input type="date" aria-label="To date" className="input min-w-0 sm:w-40" value={to} min={from} onChange={(e) => e.target.value && onChange([from, e.target.value])} />
+      </div>
+    </div>
+  );
 }
 
 const named = (rows, key, to) => rows.map((r) => ({ to: to?.(r), name: humanize(r.name), value: r[key], note: r.n && key !== 'n' ? plural(r.n, 'answer') : undefined }));
 const two = (label, value, show) => [{ key: 'name', label }, { key: 'value', label: value, right: true, show: (r) => (show ? show(r.value) : number(r.value)) }];
 const month = { key: 'month', label: 'Month', show: (r) => monthName(r.month, 'long') }; const day = { key: 'date', label: 'Date', show: (r) => date(r.date) };
 
+const LIGHT = 'color-mix(in oklab, var(--brand) 42%, var(--surface))'; const GREEN = 'var(--c3)';
+const Share = ({ value }) => <span className="flex items-center justify-end gap-3"><span aria-hidden className="h-2 w-20 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${Math.min(value ?? 0, 100)}%` }} /></span><span className="num w-12 text-right font-semibold">{value ?? 0}%</span></span>;
+
 export function Analytics() {
   const [range, setRange] = useState([monthStart(), today()]); const query = useApi(`/analytics${qs({ from: range[0], to: range[1] })}`); const { has } = useSession(); const period = `from=${range[0]}&to=${range[1]}`; const open = (resource, filter = '') => (has(resource) ? `/r/${resource}?${filter}${filter && '&'}${period}` : undefined);
+  const dayTick = (d) => shortDate(d).replace(/^\w+,? /, '');
   return (
     <>
-      <PageHeader title="Analytics" about="Choose one facility at the top to look closer." /><div className="mb-5"><Range value={range} onChange={setRange} /></div>
+      <PageHeader title="Analytics" about="Money, residents and daily work for the period you choose. Pick one facility at the top to look closer." />
+      <div className="mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-low max-sm:p-3.5"><span className="flex items-center gap-2 px-1 text-sm font-medium text-soft"><CalendarDays className="size-4 text-brand-text" aria-hidden />Period</span><Range value={range} onChange={setRange} /></div>
       <Load query={query}>{(a) => {
         const o = a.operations; const ageing = a.ageing && Object.entries(a.ageing).map(([name, value]) => ({ name: `${name} days`, value })); const heads = a.byHead && [...a.byHead.slice(0, 7), ...(a.byHead.length > 7 ? [{ name: 'Other', amount: a.byHead.slice(7).reduce((s, x) => s + x.amount, 0) }] : [])].map((r) => ({ name: r.name, value: r.amount }));
+        const attendance = a.daily.some((d) => d.attendance != null) ? a.daily : [];
         return (
           <div className="space-y-5">
-            <Stats>{a.finance && <><Stat label="Billed" value={moneyShort(a.finance.billed)} /><Stat label="Collected" value={moneyShort(a.finance.collected)} note={`${a.finance.efficiency}% of this period’s bills settled`} /><Stat label="Outstanding now" value={moneyShort(a.finance.due)} /></>}<Stat label="Average stay" value={a.stay ? plural(a.stay, 'day') : '–'} /><Stat label="Complaint rating" value={o.rating ? `${o.rating} of 5` : '–'} note={o.hours != null ? `Solved in ${o.hours} hours on average` : undefined} /><Stat label="Late complaints" value={`${o.breach_rate}%`} note={`${o.breached} of ${o.total}`} tone={o.breach_rate > 20 ? 'bad' : undefined} /></Stats>
-            <div className="grid gap-5 lg:grid-cols-2">
-              {a.monthly && <ChartCard title="Billed and collected" to={open('invoices')} rows={a.monthly} columns={[month, { key: 'billed', label: 'Billed', right: true, show: (r) => money(r.billed) }, { key: 'collected', label: 'Collected', right: true, show: (r) => money(r.collected) }]}><TimeChart kind="bar" rows={a.monthly} x="month" title={(m) => monthName(m, 'long')} axisLabel={monthShort} format={money} tick={moneyShort} series={[{ key: 'billed', label: 'Billed', color: 'var(--c1)' }, { key: 'collected', label: 'Collected', color: 'var(--c3)' }]} /></ChartCard>}
-              {ageing && <ChartCard title="Unpaid dues by age" to="/r/invoices?f_status=unpaid,partial&sort=due_date" note="Days since the due date" rows={ageing} columns={two('Age', 'Due', money)}><Bars rows={ageing} format={money} /></ChartCard>}
-              {heads && <ChartCard title="Income by charge" to={open('invoices')} note="Before tax, without deposits" rows={heads} columns={two('Charge', 'Amount', money)}><Bars rows={heads} format={money} /></ChartCard>}
-              <ChartCard title="Check-ins and check-outs" to={has('allotments') ? '/r/allotments' : undefined} rows={a.churn} columns={[month, { key: 'checkins', label: 'Check-ins', right: true }, { key: 'checkouts', label: 'Check-outs', right: true }]}><TimeChart kind="bar" rows={a.churn} x="month" title={(m) => monthName(m, 'long')} axisLabel={monthShort} series={[{ key: 'checkins', label: 'Check-ins', color: 'var(--c1)' }, { key: 'checkouts', label: 'Check-outs', color: 'var(--c2)' }]} /></ChartCard>
-              <ChartCard title="Roll call attendance" to={open('attendance')} note="Share of residents present, leaving out those on leave" rows={a.daily.some((d) => d.attendance != null) ? a.daily : []} columns={[day, { key: 'attendance', label: 'Present', right: true, show: (r) => (r.attendance == null ? '–' : `${r.attendance}%`) }]}><TimeChart rows={a.daily} x="date" title={date} axisLabel={(d) => shortDate(d).replace(/^\w+,? /, '')} domain={[0, 100]} format={(v) => `${v}%`} series={[{ key: 'attendance', label: 'Present', color: 'var(--c1)' }]} /></ChartCard>
-              <ChartCard title="Visitors and leave" to={open('visitors')} rows={a.daily} columns={[day, { key: 'visitors', label: 'Visitors', right: true }, { key: 'leaves', label: 'Leave starting', right: true }]}><TimeChart rows={a.daily} x="date" title={date} axisLabel={(d) => shortDate(d).replace(/^\w+,? /, '')} series={[{ key: 'visitors', label: 'Visitors', color: 'var(--c1)' }, { key: 'leaves', label: 'Leave starting', color: 'var(--c2)' }]} /></ChartCard>
-              <ChartCard title="Complaints by type" to={open('complaints')} rows={named(a.complaints, 'n')} columns={two('Type', 'Complaints')}><Bars rows={named(a.complaints, 'n', (r) => open('complaints', `f_category=${r.name}`))} /></ChartCard>
-              <ChartCard title="Why residents left" to={has('allotments') ? '/r/allotments?f_status=ended' : undefined} rows={named(a.exits, 'n')} columns={two('Reason', 'Residents')}><Bars rows={named(a.exits, 'n')} /></ChartCard>
-              <ChartCard title="Monthly feedback scores" to={open('surveys')} note="Average out of 5" rows={named(a.survey, 'rating')} columns={two('Question', 'Average')}><Bars rows={named(a.survey, 'rating')} max={5} /></ChartCard>
-              <ChartCard title="Meal ratings" to={open('meal_ratings')} note="Average out of 5" rows={named(a.meals, 'rating')} columns={two('Meal', 'Average')}><Bars rows={named(a.meals, 'rating', (r) => open('meal_ratings', `f_meal=${r.name}`))} max={5} /></ChartCard>
-              <ChartCard title="Dish ratings" to={open('meal_ratings')} note="Average out of 5, best first" rows={named(a.dishes, 'rating')} columns={two('Dish', 'Average')}><Bars rows={named(a.dishes, 'rating')} max={5} /></ChartCard>
-              <ChartCard title="Suggestions by result" to={open('suggestions')} rows={named(a.suggestions, 'n')} columns={two('Result', 'Suggestions')}><Bars rows={named(a.suggestions, 'n', (r) => open('suggestions', `f_status=${r.name}`))} /></ChartCard>
+            <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+              {a.finance && <>
+                <TintStat tone="brand" icon={ReceiptText} label="Billed" value={moneyShort(a.finance.billed)} note="Bills raised in this period" />
+                <TintStat tone="brand" icon={Wallet} label="Collected" value={moneyShort(a.finance.collected)} note={`${a.finance.efficiency}% of this period’s bills settled`} />
+                <TintStat tone="brand" icon={ReceiptIndianRupee} label="Outstanding now" value={moneyShort(a.finance.due)} note="Unpaid across all bills" />
+              </>}
+              <TintStat tone="brand" icon={BedDouble} label="Average stay" value={a.stay ? plural(a.stay, 'day') : '–'} note="From check-in to check-out" />
+              <TintStat tone="brand" icon={Star} label="Complaint rating" value={o.rating ? `${o.rating} of 5` : '–'} note={o.hours != null ? `Solved in ${o.hours} hours on average` : 'No ratings yet'} />
+              <TintStat tone="brand" icon={Clock} label="Late complaints" value={`${o.breach_rate}%`} note={`${o.breached} of ${o.total} missed the target time`} />
             </div>
-            {a.facilities.length > 1 && <Card title="Compare facilities" flush><PlainTable rows={a.facilities} columns={[{ key: 'name', label: 'Facility' }, { key: 'occupancy', label: 'Occupancy', right: true, show: (r) => `${r.occupancy}%` }, ...(a.money ? [{ key: 'billed', label: 'Billed before tax', right: true, show: (r) => money(r.billed) }, { key: 'collected', label: 'Collected', right: true, show: (r) => money(r.collected) }, { key: 'due', label: 'Outstanding', right: true, show: (r) => money(r.due) }] : []), { key: 'complaints', label: 'Complaints', right: true }, { key: 'satisfaction', label: 'Complaint rating', right: true, show: (r) => r.satisfaction ?? '–' }]} /></Card>}
+            <div className="grid gap-5 lg:grid-cols-2">
+              {a.monthly && <ChartCard icon={ChartColumn} title="Billed and collected" to={open('invoices')} rows={a.monthly} columns={[month, { key: 'billed', label: 'Billed', right: true, show: (r) => money(r.billed) }, { key: 'collected', label: 'Collected', right: true, show: (r) => money(r.collected) }]}><TimeChart kind="bar" rows={a.monthly} x="month" title={(m) => monthName(m, 'long')} axisLabel={monthShort} format={money} tick={moneyShort} series={[{ key: 'billed', label: 'Billed', color: LIGHT }, { key: 'collected', label: 'Collected', color: 'var(--brand)' }]} /></ChartCard>}
+              {ageing && <ChartCard icon={Hourglass} title="Unpaid dues by age" to="/r/invoices?f_status=unpaid,partial&sort=due_date" note="Days since the due date" rows={ageing} columns={two('Age', 'Due', money)}><Bars rows={ageing} format={money} /></ChartCard>}
+              {heads && <ChartCard icon={PieChart} title="Income by charge" to={open('invoices')} note="Before tax, without deposits" rows={heads} columns={two('Charge', 'Amount', money)}><Bars rows={heads} format={money} /></ChartCard>}
+              <ChartCard icon={ArrowLeftRight} title="Check-ins and check-outs" to={has('allotments') ? '/r/allotments' : undefined} rows={a.churn} columns={[month, { key: 'checkins', label: 'Check-ins', right: true }, { key: 'checkouts', label: 'Check-outs', right: true }]}><TimeChart kind="bar" rows={a.churn} x="month" title={(m) => monthName(m, 'long')} axisLabel={monthShort} series={[{ key: 'checkins', label: 'Check-ins', color: 'var(--brand)' }, { key: 'checkouts', label: 'Check-outs', color: LIGHT }]} /></ChartCard>
+              <ChartCard icon={ClipboardCheck} title="Roll call attendance" to={open('attendance')} note="Share of residents present, leaving out those on leave" rows={attendance} columns={[day, { key: 'attendance', label: 'Present', right: true, show: (r) => (r.attendance == null ? '–' : `${r.attendance}%`) }]}><AreaTrend rows={attendance} x="date" y="attendance" label="Present" title={date} axisLabel={dayTick} height={240} /></ChartCard>
+              <ChartCard icon={UsersRound} title="Visitors and leave" to={open('visitors')} rows={a.daily} columns={[day, { key: 'visitors', label: 'Visitors', right: true }, { key: 'leaves', label: 'Leave starting', right: true }]}><TimeChart rows={a.daily} x="date" title={date} axisLabel={dayTick} series={[{ key: 'visitors', label: 'Visitors', color: 'var(--brand)' }, { key: 'leaves', label: 'Leave starting', color: GREEN }]} /></ChartCard>
+              <ChartCard icon={ClipboardList} title="Complaints by type" to={open('complaints')} rows={named(a.complaints, 'n')} columns={two('Type', 'Complaints')}><Bars rows={named(a.complaints, 'n', (r) => open('complaints', `f_category=${r.name}`))} /></ChartCard>
+              <ChartCard icon={LogOut} title="Why residents left" to={has('allotments') ? '/r/allotments?f_status=ended' : undefined} rows={named(a.exits, 'n')} columns={two('Reason', 'Residents')}><Bars rows={named(a.exits, 'n')} /></ChartCard>
+              <ChartCard icon={MessageCircleHeart} title="Monthly feedback scores" to={open('surveys')} note="Average out of 5" rows={named(a.survey, 'rating')} columns={two('Question', 'Average')}><Bars rows={named(a.survey, 'rating')} max={5} /></ChartCard>
+              <ChartCard icon={Utensils} title="Meal ratings" to={open('meal_ratings')} note="Average out of 5" rows={named(a.meals, 'rating')} columns={two('Meal', 'Average')}><Bars rows={named(a.meals, 'rating', (r) => open('meal_ratings', `f_meal=${r.name}`))} max={5} /></ChartCard>
+              <ChartCard icon={ChefHat} title="Dish ratings" to={open('meal_ratings')} note="Average out of 5, best first" rows={named(a.dishes, 'rating')} columns={two('Dish', 'Average')}><Bars rows={named(a.dishes, 'rating')} max={5} /></ChartCard>
+              <ChartCard icon={Lightbulb} title="Suggestions by result" to={open('suggestions')} rows={named(a.suggestions, 'n')} columns={two('Result', 'Suggestions')}><Bars rows={named(a.suggestions, 'n', (r) => open('suggestions', `f_status=${r.name}`))} /></ChartCard>
+            </div>
+            {a.facilities.length > 1 && <Card title={<span className="flex items-center gap-2.5 text-[17px]"><Building2 className="size-5 shrink-0 text-brand-text" aria-hidden />Compare facilities</span>} flush><PlainTable rows={a.facilities} columns={[{ key: 'name', label: 'Facility', show: (r) => <span className="flex items-center gap-3"><span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-wash text-brand-text"><Building2 className="size-5" /></span><span className="font-medium">{r.name}</span></span> }, { key: 'occupancy', label: 'Occupancy', right: true, show: (r) => <Share value={r.occupancy} /> }, ...(a.money ? [{ key: 'billed', label: 'Billed before tax', right: true, show: (r) => money(r.billed) }, { key: 'collected', label: 'Collected', right: true, show: (r) => money(r.collected) }, { key: 'due', label: 'Outstanding', right: true, show: (r) => money(r.due) }] : []), { key: 'complaints', label: 'Complaints', right: true }, { key: 'satisfaction', label: 'Complaint rating', right: true, show: (r) => r.satisfaction ?? '–' }]} /></Card>}
           </div>
         );
       }}</Load>

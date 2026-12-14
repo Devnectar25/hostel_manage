@@ -37,7 +37,11 @@ export function Value({ def, name, row, compact }) {
     case 'ref': case 'refs': {
       const text = row[`${name}__label`];
       if (!text) return <None />;
-      return ['rooms', 'beds'].includes(def.ref) ? <RoomTag>{text}</RoomTag> : text;
+      if (['rooms', 'beds'].includes(def.ref)) return <RoomTag>{text}</RoomTag>;
+      // In lists, several picks show the first one and a count; the full list is in the tooltip and on the record.
+      const parts = def.type === 'refs' && Array.isArray(v) ? String(text).split(', ') : [];
+      if (compact && parts.length > 1 && parts.length === v.length) return <span className="inline-flex max-w-full items-center gap-1.5" title={text}><span className="truncate">{parts[0]}</span><span className="num shrink-0 rounded-full bg-sunken px-1.5 py-0.5 text-xs font-medium text-soft">+{parts.length - 1}</span></span>;
+      return text;
     }
     case 'money': return <span className="num">{money(v)}</span>;
     case 'number': return <span className="num">{number(v)}</span>;

@@ -71,11 +71,47 @@ export function Laundry() { const { has } = useSession(); return <><PageHeader t
 
 /* ---------- payments ---------- */
 const MODES = [['upi', 'UPI'], ['card', 'Card'], ['netbanking', 'Net banking'], ['wallet', 'Wallet']];
+let razorpayScript = null;
+const loadRazorpay = () => (window.Razorpay ? Promise.resolve() : (razorpayScript ??= new Promise((ok, fail) => {
+  const s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.async = true;
+  s.onload = ok; s.onerror = () => { razorpayScript = null; s.remove(); fail(new Error('Could not open the payment page. Check your internet and try again.')); };
+  document.body.appendChild(s);
+})));
+const RESULT = {
+  paid: ['Payment received', null],
+  pending: ['Payment is being confirmed', 'The bank has not confirmed it yet. It will show on your account within a few minutes. Do not pay again.'],
+  cancelled: ['Payment cancelled', 'No money was taken. You can try again when you are ready.'],
+  failed: ['Payment did not go through', 'No money was taken. You can try again or use another method.'],
+};
 function PayDialog({ amount, invoices, onClose }) {
-  const { id } = useClient(); const { me } = useSession(); const [order, setOrder] = useState(null); const [mode, setMode] = useState('upi'); const [done, setDone] = useState(null);
+  const { id } = useClient(); const { me } = useSession(); const [order, setOrder] = useState(null); const [mode, setMode] = useState('upi'); const [done, setDone] = useState(null); const [checkout, setCheckout] = useState(false);
   const finish = useAct((outcome) => api.post('/pay/confirm', { order_id: order.id, mode, outcome }), { quiet: true, onDone: setDone });
-  if (done) return <Dialog title={done.status === 'paid' ? 'Payment received' : 'Payment did not go through'} onClose={onClose} footer={<>{done.payment_id && <Button icon={FileText} onClick={() => download(`/payments/${done.payment_id}/pdf`, { view: true })}>Receipt</Button>}{done.status !== 'paid' && <Button onClick={() => { setDone(null); setOrder(null); }}>Try again</Button>}<Button kind="primary" onClick={onClose}>Done</Button></>}><p className="text-soft">{done.status === 'paid' ? `${money(order.amount)} was added to the account${done.number ? `. Receipt ${done.number}` : ''}.` : 'No money was taken. You can try again or use another method.'}</p></Dialog>;
-  if (!order) return <FormDialog title="How much do you want to pay?" onClose={onClose} initial={{ amount: amount > 0 ? amount : null }} submit="Continue" fields={{ amount: f.money('Amount', { required: true, min: 100, help: invoices ? 'For the bills you selected' : 'Oldest bills are paid first. Anything extra is kept as an advance.' }) }} onSubmit={async (d) => setOrder(await api.post('/pay/order', { resident_id: id, amount: d.amount, invoice_ids: invoices }))} />;
+  const settled = (r) => { setCheckout(false); setDone(r); if (r.status === 'paid') refresh(); };
+  // Razorpay opens its own window; ours closes first, because an open dialog would sit on top of it and block it.
+  const openRazorpay = async (o) => {
+    setCheckout(true);
+    try { await loadRazorpay(); } catch (e) { setCheckout(false); setOrder(null); toast(e.message, 'bad'); return; }
+    let answered = false;
+    const rzp = new window.Razorpay({
+      key: o.key, order_id: o.id, amount: o.amount, currency: 'INR', name: o.business, description: `Hostel payment for ${o.name}`,
+      prefill: { name: o.name, contact: o.phone ?? '', email: o.email ?? '' }, notes: { resident: o.name }, theme: { color: o.color || '#34b3ea' },
+      retry: { enabled: true }, remember_customer: false,
+      handler: async (resp) => {
+        answered = true;
+        try { settled(await api.post('/pay/confirm', { order_id: o.id, ...resp })); } catch (e) { settled({ status: 'pending', message: e.message }); }
+      },
+      modal: { confirm_close: true, ondismiss: () => { if (!answered) settled({ status: 'cancelled' }); } },
+    });
+    rzp.open();
+  };
+  const start = async (d) => { const o = await api.post('/pay/order', { resident_id: id, amount: d.amount, invoice_ids: invoices }); setOrder(o); if (o.gateway === 'razorpay') await openRazorpay(o); };
+  if (checkout) return null;
+  if (done) {
+    const [title, text] = RESULT[done.status] ?? RESULT.failed;
+    return <Dialog title={title} onClose={onClose} footer={<>{done.payment_id && <Button icon={FileText} onClick={() => download(`/payments/${done.payment_id}/pdf`, { view: true })}>Receipt</Button>}{['failed', 'cancelled'].includes(done.status) && <Button onClick={() => { setDone(null); if (order?.gateway === 'razorpay') openRazorpay(order); else setOrder(null); }}>Try again</Button>}<Button kind="primary" onClick={onClose}>Done</Button></>}><p className="text-soft">{done.status === 'paid' ? `${money(order.amount)} was added to the account${done.number ? `. Receipt ${done.number}` : ''}.` : text}</p></Dialog>;
+  }
+  if (!order) return <FormDialog title="How much do you want to pay?" onClose={onClose} initial={{ amount: amount > 0 ? amount : null }} submit="Continue" fields={{ amount: f.money('Amount', { required: true, min: 100, help: invoices ? 'For the bills you selected' : 'Oldest bills are paid first. Anything extra is kept as an advance.' }) }} onSubmit={start} />;
+  if (order.gateway === 'razorpay') return null;
   return <Dialog title={`Pay ${money(order.amount)}`} sub={`For ${order.name}`} onClose={onClose} footer={<><Button busy={finish.isPending} onClick={() => finish.mutate('failed')}>Simulate failure</Button><Button kind="primary" busy={finish.isPending} onClick={() => finish.mutate('success')}>Pay {money(order.amount)}</Button></>}>{me.test_mode && <Note tone="warn" className="mb-4" title="Test payment">No payment gateway is connected, so no real money moves.</Note>}<p className="mb-2 font-medium">Payment method</p><Segmented label="Payment method" value={mode} onChange={setMode} options={MODES.map(([value, l]) => ({ value, label: l }))} /></Dialog>;
 }
 export function Pay() {

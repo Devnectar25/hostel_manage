@@ -13,6 +13,8 @@ import { Avatar, Button, Dialog, Empty, Fields, Load, Menu, MenuItem, Note, PAGE
 import { STATES, Value } from './Value.jsx';
 
 const RIGHT = new Set(['money', 'number']);
+/** Short values that read badly when broken over lines. */
+const NOWRAP = new Set(['money', 'number', 'email', 'phone', 'date', 'datetime', 'time', 'bool', 'select', 'status', 'ref', 'refs']);
 
 /** Rows as a table when it fits; otherwise, and always on phones, one block per row with every column labelled. */
 function Rows({ rows, columns, resource, sort, order, open }) {
@@ -22,8 +24,8 @@ function Rows({ rows, columns, resource, sort, order, open }) {
     <div ref={box}>
       {fits && wide ? (
         <table className="w-full text-left text-[15px]">
-          <thead><tr className="border-b border-line bg-sunken/50 text-sm text-soft">{columns.map(([k, x]) => <th key={k} scope="col" aria-sort={sort === k ? 'ascending' : sort === `-${k}` ? 'descending' : undefined} className={cx('p-0 align-bottom font-medium', RIGHT.has(x.type) && 'text-right')}><button type="button" onClick={() => order(k)} className={cx('inline-flex items-center gap-1 px-3 py-2.5 text-left hover:text-ink', k === titleKey && 'pl-4')}>{x.label}{sort === k && <ArrowUp className="size-3.5 shrink-0" aria-hidden />}{sort === `-${k}` && <ArrowDown className="size-3.5 shrink-0" aria-hidden />}</button></th>)}</tr></thead>
-          <tbody>{rows.map((r) => <tr key={r.id} onClick={() => open(r)} className="cursor-pointer border-b border-line last:border-0 hover:bg-sunken/60">{columns.map(([k, x], i) => <td key={k} className={cx('px-3 py-3 align-middle wrap-break-word first:pl-4 last:pr-4', RIGHT.has(x.type) && 'num text-right whitespace-nowrap')}>{i === 0 ? <span className="flex items-center gap-3"><Face resource={resource} row={r} column={k} size="size-8" /><button type="button" className="min-w-0 text-left font-medium hover:text-brand-text" onClick={(e) => { e.stopPropagation(); open(r); }}>{title(r)}</button></span> : <Value def={x} name={k} row={r} compact />}</td>)}</tr>)}</tbody>
+          <thead><tr className="border-b border-line bg-sunken/50 text-sm text-soft">{columns.map(([k, x]) => <th key={k} scope="col" aria-sort={sort === k ? 'ascending' : sort === `-${k}` ? 'descending' : undefined} className={cx('p-0 align-bottom font-medium', RIGHT.has(x.type) && 'text-right')}><button type="button" onClick={() => order(k)} className={cx('inline-flex items-center gap-1 px-3 py-2.5 text-left whitespace-nowrap hover:text-ink', k === titleKey && 'pl-4')}>{x.label}{sort === k && <ArrowUp className="size-3.5 shrink-0" aria-hidden />}{sort === `-${k}` && <ArrowDown className="size-3.5 shrink-0" aria-hidden />}</button></th>)}</tr></thead>
+          <tbody>{rows.map((r) => <tr key={r.id} onClick={() => open(r)} className="cursor-pointer border-b border-line last:border-0 hover:bg-sunken/60">{columns.map(([k, x], i) => <td key={k} className={cx('px-3 py-3 align-middle wrap-break-word first:pl-4 last:pr-4', RIGHT.has(x.type) && 'num text-right', NOWRAP.has(x.type) && 'whitespace-nowrap')}>{i === 0 ? <span className="flex items-center gap-3"><Face resource={resource} row={r} column={k} size="size-8" /><button type="button" className="min-w-0 text-left font-medium whitespace-nowrap hover:text-brand-text" onClick={(e) => { e.stopPropagation(); open(r); }}>{title(r)}</button></span> : <Value def={x} name={k} row={r} compact />}</td>)}</tr>)}</tbody>
         </table>
       ) : (
         <ul className="grid grid-cols-1 gap-3 bg-sunken/50 p-3">{rows.map((r) => <Card key={r.id} row={r} columns={columns} resource={resource} titleKey={titleKey} title={title(r)} statusKey={statusKey} open={open} />)}</ul>
@@ -84,7 +86,7 @@ function FilterInput({ def, name, value, onChange, full }) {
   if (def.type === 'ref') { const box = <div className={full ? 'w-full' : 'w-full sm:w-56'}><RefInput def={{ ...def, params: {} }} value={Number(value) || null} onChange={(v) => onChange(v ? String(v) : '')} inputProps={{ 'aria-label': def.label, placeholder: full ? 'All' : def.label }} /></div>; return full ? <div className="grid gap-1.5 text-sm text-soft"><span>{def.label}</span>{box}</div> : box; }
   const options = def.type === 'bool' ? [{ value: '1', label: 'Yes' }, { value: '0', label: 'No' }] : def.options ?? [];
   const select = (
-    <select aria-label={`Filter by ${def.label.toLowerCase()}`} className={cx('input pr-8', full ? 'w-full text-ink' : 'w-auto max-w-52', value && 'border-brand-text bg-brand-wash')} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+    <select aria-label={`Filter by ${def.label.toLowerCase()}`} className={cx('input pr-8', full ? 'w-full text-ink' : 'w-auto max-w-44', value && 'border-brand-text bg-brand-wash')} value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
       <option value="">{full ? 'All' : `${def.label}: all`}</option>
       {value?.includes(',') && <option value={value}>{value.split(',').map((v) => label(def, v)).join(', ')}</option>}
       {options.map((o) => <option key={optionValue(o)} value={optionValue(o)}>{optionLabel(o)}</option>)}
@@ -102,11 +104,11 @@ export function useFilters() {
   return [values, set];
 }
 
-export function SearchBox({ value, onChange, placeholder = 'Search' }) {
+export function SearchBox({ value, onChange, placeholder = 'Search', className }) {
   const [text, setText] = useState(value ?? ''); const last = useRef(value ?? '');
   useEffect(() => { if ((value ?? '') !== last.current) { last.current = value ?? ''; setText(value ?? ''); } }, [value]);
   useEffect(() => { if (text === last.current) return undefined; const t = setTimeout(() => { last.current = text; onChange(text); }, 300); return () => clearTimeout(t); }, [text]);
-  return <div className="relative w-full sm:w-64"><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden /><input type="search" aria-label={placeholder} placeholder={placeholder} className="input pl-9" value={text} onChange={(e) => setText(e.target.value)} /></div>;
+  return <div className={cx('relative w-full sm:w-64', className)}><Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" aria-hidden /><input type="search" aria-label={placeholder} placeholder={placeholder} className="input pl-9" value={text} onChange={(e) => setText(e.target.value)} /></div>;
 }
 
 const BulkDialog = ({ resource, name, action, onClose }) => { const meta = useSession().meta[resource]; const run = useAct((data) => api.post(`/r/${resource}/bulk/${name}`, data), { onDone: onClose }); return <FormDialog title={action.label} fields={action.fields ?? {}} scope={action.anyFacility ? null : meta.scope} submit={action.label} onClose={onClose} onSubmit={(data) => run.mutateAsync(data)}>{(action.help || typeof action.confirm === 'string') && <p className="mb-4 text-soft">{action.help ?? action.confirm}</p>}</FormDialog>; };
@@ -144,20 +146,20 @@ export function ResourceList({ resource, fixed = {}, initial, embedded, onOpen, 
           {Object.keys(meta.bulk).length > 0 && <div className="flex w-full flex-wrap gap-2">{Object.entries(meta.bulk).map(([k, a]) => <Button key={k} small onClick={() => setDialog({ bulk: k, action: a })}>{a.label}</Button>)}</div>}
         </div>
       ) : (
-      <div className="no-print flex flex-wrap items-center gap-2 border-b border-line p-3">
-        {!embedded && <SearchBox value={q} onChange={(v) => setFilters({ q: v })} placeholder={`Search ${meta.plural.toLowerCase()}`} />}
+      <div className="no-print @container flex flex-wrap items-center gap-2 border-b border-line p-3">
+        {!embedded && <SearchBox value={q} onChange={(v) => setFilters({ q: v })} placeholder={`Search ${meta.plural.toLowerCase()}`} className="sm:w-auto sm:min-w-36 sm:max-w-64 sm:flex-1" />}
         {inline.map(([k, x]) => <FilterInput key={k} def={x} name={k} value={filters[`f_${k}`]} onChange={(v) => setFilters({ [`f_${k}`]: v })} />)}
-        {!embedded && <Button kind={more ? 'plain' : 'ghost'} icon={ListFilter} aria-expanded={more} onClick={() => setMore(!more)}>More filters</Button>}
+        {!embedded && <Button kind={more ? 'plain' : 'ghost'} icon={ListFilter} aria-expanded={more} onClick={() => setMore(!more)}><span className="@max-5xl:hidden">More filters</span><span className="@5xl:hidden">Filters</span></Button>}
         {active.length > 0 && <Button kind="ghost" icon={X} onClick={() => setFilters(Object.fromEntries(active.map(([k]) => [k, ''])))}>Clear</Button>}
         <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         {Object.entries(meta.bulk).map(([k, a]) => <Button key={k} onClick={() => setDialog({ bulk: k, action: a })}>{a.label}</Button>)}
         {!embedded && (meta.can.export || meta.importable) && (
-          <Menu label="Import and export" button={(p) => <Button icon={Download} {...p}>Export</Button>}>
+          <Menu label="Import and export" button={(p) => <Button icon={Download} aria-label="Export" title="Export" {...p}><span className="@max-4xl:hidden">Export</span></Button>}>
             {meta.can.export && <><MenuItem icon={FileSpreadsheet} onClick={() => download(`/r/${resource}/export${qs({ ...asked, format: 'xlsx' })}`)}>Excel</MenuItem><MenuItem icon={FileText} onClick={() => download(`/r/${resource}/export${qs({ ...asked, format: 'pdf' })}`)}>PDF</MenuItem><MenuItem icon={FileText} onClick={() => download(`/r/${resource}/export${qs({ ...asked, format: 'csv' })}`)}>CSV</MenuItem></>}
             {meta.importable && <MenuItem icon={Upload} onClick={() => setDialog('import')}>Import from Excel</MenuItem>}
           </Menu>
         )}
-        {meta.can.create && <Button kind="primary" icon={Plus} onClick={() => setDialog('create')}>{createLabel ?? `New ${meta.title.toLowerCase()}`}</Button>}
+        {meta.can.create && <Button kind="primary" icon={Plus} aria-label={createLabel ?? `New ${meta.title.toLowerCase()}`} onClick={() => setDialog('create')}>{createLabel ?? <span>New<span className="@max-5xl:hidden"> {meta.title.toLowerCase()}</span></span>}</Button>}
         </div>
         {more && <div className="flex w-full flex-wrap items-center gap-2 pt-1">{others.map(([k, x]) => <FilterInput key={k} def={x} name={k} value={filters[`f_${k}`]} onChange={(v) => setFilters({ [`f_${k}`]: v })} />)}<label className="flex items-center gap-2 text-sm text-soft">From<input type="date" className="input w-40" value={from} onChange={(e) => setFilters({ from: e.target.value })} /></label><label className="flex items-center gap-2 text-sm text-soft">To<input type="date" className="input w-40" value={to} onChange={(e) => setFilters({ to: e.target.value })} /></label></div>}
       </div>

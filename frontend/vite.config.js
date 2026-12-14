@@ -8,7 +8,8 @@ export default defineConfig({
   optimizeDeps: { include: ['jsqr', 'recharts'] },
   server: {
     port: 5173,
-    proxy: { '/api': `http://localhost:${process.env.PORT || 4000}` },
+    // `npm run dev:live` uses the live server and its real data (the same data as the APK); `npm run dev` uses the local backend.
+    proxy: { '/api': process.env.LIVE_API ? { target: process.env.LIVE_API, changeOrigin: true, secure: true } : `http://localhost:${process.env.PORT || 4000}` },
     fs: { allow: ['..'] },
   },
   build: { chunkSizeWarningLimit: 900 },

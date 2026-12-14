@@ -1,16 +1,16 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { AirVent, Bath, BedDouble, MapPin, UsersRound } from 'lucide-react';
-import { BedBar, ChartCard } from '../components/bars.jsx';
-import { TimeChart } from '../components/charts.jsx';
+import { AirVent, ArrowDown, ArrowRight, ArrowUp, Ban, Bath, BedDouble, BedSingle, Building2, CalendarDays, ChartColumn, DoorClosed, DoorOpen, Download, MapPin, UsersRound } from 'lucide-react';
+import { TintStat, saveCsv } from '../components/bars.jsx';
+import { AreaTrend } from '../components/charts.jsx';
 import { CreateDialog, RecordDrawer } from '../components/Record.jsx';
-import { Button, Card, Dialog, Empty, Load, PAGE_SIZE, PageHeader, Pager, PlainTable, RoomTag, Status, cx } from '../components/ui.jsx';
+import { Button, Card, Dialog, Empty, IconButton, Load, PAGE_SIZE, PageHeader, Pager, PlainTable, RoomTag, Status, cx } from '../components/ui.jsx';
 import { useApi } from '../lib/api.js';
-import { date, humanize, money, monthName, monthShort, number } from '../lib/format.js';
+import { date, humanize, money, monthName, number } from '../lib/format.js';
 import { useSession } from '../lib/session.jsx';
 
 const LOOK = {
-  occupied: 'bg-[var(--c1)] text-white border-transparent', available: 'bg-surface border-line-strong border-dashed text-soft hover:border-brand-text hover:text-brand-text',
+  occupied: 'btn-brand text-on-brand border-transparent', available: 'bg-surface border-line-strong border-dashed text-soft hover:border-brand-text hover:text-brand-text',
   reserved: 'bg-[var(--c4)] text-[#10201c] border-transparent', maintenance: 'bg-sunken text-faint border-line', blocked: 'bg-sunken text-faint border-line',
 };
 const KEY = [['occupied', 'Occupied'], ['notice', 'Leaving'], ['reserved', 'Reserved'], ['available', 'Vacant'], ['maintenance', 'Not in use']];
@@ -58,23 +58,112 @@ export function BedMap() {
   );
 }
 
+const pct = (n, total) => (total ? Math.round(((n ?? 0) / total) * 1000) / 10 : 0);
+function Change({ now, before }) {
+  if (now == null || before == null || now === before) return null;
+  const d = Math.round((now - before) * 10) / 10; const Arrow = d > 0 ? ArrowUp : ArrowDown;
+  return <span title={`${d > 0 ? 'Up' : 'Down'} ${Math.abs(d)} points since the end of last month`} className={cx('num inline-flex items-center gap-0.5 text-sm font-semibold', d > 0 ? 'text-good' : 'text-bad')}><Arrow className="size-4" aria-hidden />{Math.abs(d)}%</span>;
+}
+const MoreLink = ({ to, children }) => <Link to={to} className="-my-2 inline-flex items-center gap-1 py-2 text-sm font-semibold text-brand-text hover:underline">{children}<ArrowRight className="size-4" aria-hidden /></Link>;
+const Heading = ({ icon: Icon, children }) => <h2 className="flex items-center gap-2.5 text-lg"><Icon className="size-5 shrink-0 text-brand-text" aria-hidden />{children}</h2>;
+
+function TrendCard({ trend }) {
+  const [span, setSpan] = useState(6); const rows = trend.slice(-span); const long = (m) => monthName(m, 'long');
+  const columns = [{ key: 'month', label: 'Month', show: (r) => long(r.month) }, { key: 'occupied', label: 'Beds filled' }, { key: 'percent', label: 'Occupancy', show: (r) => `${r.percent}%` }];
+  return (
+    <section className="rounded-2xl border border-line bg-surface p-5 shadow-low">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div><Heading icon={ChartColumn}>Occupancy trend</Heading><p className="mt-0.5 text-sm text-soft">Beds filled on the last day of each month</p></div>
+        <div className="flex items-center gap-2">
+          <div role="group" aria-label="Period" className="flex rounded-full bg-sunken p-1">{[6, 12].map((n) => <button key={n} type="button" aria-pressed={span === n} onClick={() => setSpan(n)} className={cx('rounded-full px-4 py-1.5 text-sm font-medium whitespace-nowrap', span === n ? 'btn-brand text-on-brand shadow-low' : 'text-soft hover:text-ink')}>{n} months</button>)}</div>
+          <IconButton label="Download the occupancy trend as CSV" icon={Download} onClick={() => saveCsv(`Occupancy trend ${span} months`, columns, rows)} />
+        </div>
+      </div>
+      <div className="mt-2 -ml-1"><AreaTrend rows={rows} x="month" y="percent" label="Occupancy" title={long} axisLabel={(m) => monthName(m)} /></div>
+    </section>
+  );
+}
+
+function Breakdown({ title, icon, rows, nameLabel, name, glyph: Glyph, to }) {
+  const th = 'px-3 py-2.5 text-right font-medium whitespace-nowrap';
+  return (
+    <section className="min-w-0 overflow-hidden rounded-2xl border border-line bg-surface shadow-low">
+      <div className="flex items-center justify-between gap-3 px-5 pt-4 pb-3"><Heading icon={icon}>{title}</Heading>{to && <MoreLink to={to}>View all</MoreLink>}</div>
+      {!rows.length ? <Empty icon={BedDouble} title="No beds yet" /> : (<>
+        <ul className="divide-y divide-line border-t border-line sm:hidden">{rows.map((r) => { const p = pct(r.occupied, r.total); return (
+          <li key={r.name} className="px-5 py-3"><div className="flex items-baseline justify-between gap-3"><span className="font-medium">{name(r)}</span><span className="num font-semibold">{p}%</span></div><span aria-hidden className="mt-2 block h-2 overflow-hidden rounded-full bg-sunken"><span className="block h-full rounded-full bg-brand" style={{ width: `${p}%` }} /></span><p className="num mt-1.5 text-sm text-soft">{number(r.occupied ?? 0)} of {number(r.total)} occupied, {number(r.vacant ?? 0)} vacant</p></li>
+        ); })}</ul>
+        <div className="overflow-x-auto max-sm:hidden"><table className="w-full min-w-[32rem] text-[15px]">
+          <thead className="bg-sunken/70 text-sm text-soft"><tr><th className="py-2.5 pr-3 pl-5 text-left font-medium whitespace-nowrap">{nameLabel}</th><th className={th}>Total beds</th><th className={th}>Occupied</th><th className={th}>Vacant</th><th className="py-2.5 pr-5 pl-4 text-left font-medium">Occupancy</th></tr></thead>
+          <tbody className="divide-y divide-line">{rows.map((r) => { const p = pct(r.occupied, r.total); return (
+            <tr key={r.name}>
+              <td className="py-3 pr-3 pl-5"><span className="flex items-center gap-3">{Glyph && <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-lg bg-brand-wash text-brand-text"><Glyph className="size-5" /></span>}<span className="font-medium">{name(r)}</span></span></td>
+              <td className="num px-3 text-right">{number(r.total)}</td><td className="num px-3 text-right">{number(r.occupied ?? 0)}</td><td className="num px-3 text-right" title={r.reserved || r.unavailable ? `${r.reserved ?? 0} reserved, ${r.unavailable ?? 0} not in use` : undefined}>{number(r.vacant ?? 0)}</td>
+              <td className="py-3 pr-5 pl-4"><span className="flex items-center gap-3"><span aria-hidden className="h-2 w-20 shrink-0 overflow-hidden rounded-full bg-sunken lg:max-[1439px]:w-48"><span className="block h-full rounded-full bg-brand" style={{ width: `${p}%` }} /></span><span className="num w-12 text-right font-semibold">{p}%</span></span></td>
+            </tr>
+          ); })}</tbody>
+        </table></div>
+      </>)}
+    </section>
+  );
+}
+
+const Suitcase = () => (
+  <svg aria-hidden viewBox="0 0 150 92" className="pointer-events-none -my-5 h-[5.5rem] shrink-0 self-end max-[1439px]:hidden">
+    <path d="M14 92c-2-18 4-30 16-36-2 14-5 26-8 36zM30 92c4-14 12-22 22-24-6 10-10 18-12 24z" fill="color-mix(in oklab, var(--brand) 45%, transparent)" />
+    <path d="M64 30V16a6 6 0 0 1 6-6h12a6 6 0 0 1 6 6v14" fill="none" stroke="color-mix(in oklab, var(--brand) 80%, #0b2a40)" strokeWidth="5" strokeLinecap="round" />
+    <rect x="52" y="28" width="48" height="58" rx="9" fill="var(--brand)" /><path d="M64 36v42M88 36v42" stroke="#fff" strokeOpacity=".45" strokeWidth="4" strokeLinecap="round" />
+    <circle cx="61" cy="88" r="3.5" fill="color-mix(in oklab, var(--brand) 70%, #0b2a40)" /><circle cx="91" cy="88" r="3.5" fill="color-mix(in oklab, var(--brand) 70%, #0b2a40)" />
+    <path d="M120 92c0-16 6-28 18-34-4 12-8 24-10 34zM110 92c-4-10-4-20 2-28 2 10 2 20 0 28z" fill="color-mix(in oklab, var(--brand) 40%, transparent)" />
+  </svg>
+);
+const Exit = () => (
+  <svg aria-hidden viewBox="0 0 150 92" className="pointer-events-none -my-5 h-[5.5rem] shrink-0 self-end max-[1439px]:hidden">
+    <rect x="40" y="6" width="56" height="86" rx="3" fill="color-mix(in oklab, var(--good) 30%, transparent)" />
+    <path d="M46 12h44v80H46z" fill="color-mix(in oklab, var(--good) 22%, var(--surface))" />
+    <path d="M46 12l30 6v74l-30-0z" fill="var(--good)" fillOpacity=".75" /><circle cx="70" cy="56" r="2.6" fill="#fff" fillOpacity=".8" />
+    <path d="M114 92h20l-3-16h-14z" fill="color-mix(in oklab, var(--good) 60%, #3a2a1a)" fillOpacity=".7" />
+    <path d="M124 76c-8-6-10-16-6-24 6 6 8 14 6 24zM124 76c6-8 14-10 20-8-4 6-10 9-20 8zM124 76c-2-12 2-22 10-28 2 10-2 20-10 28z" fill="var(--good)" fillOpacity=".55" />
+  </svg>
+);
+function Upcoming({ tone, icon: Icon, title, rows, none, many, columns, art: Art }) {
+  const [open, setOpen] = useState(false); const next = rows[0]; const good = tone === 'good';
+  return (
+    <section className={cx('relative flex min-h-28 min-w-0 flex-wrap items-center gap-4 overflow-hidden rounded-2xl border bg-linear-to-r to-surface p-5 shadow-low', good ? 'border-good/20 from-good-wash' : 'border-brand/20 from-brand-wash')}>
+      <span aria-hidden className={cx('grid size-12 shrink-0 place-items-center rounded-xl', good ? 'bg-good/15 text-good' : 'bg-brand-soft text-brand-text')}><Icon className="size-6" /></span>
+      <div className="relative z-10 min-w-0 flex-1 basis-48"><h2 className="text-lg">{title}</h2><p className="text-sm text-soft">{next ? <><span className="num font-semibold text-ink">{number(rows.length)}</span> {many}. Next: {next.name}, {date(next.date)}</> : none}</p></div>
+      <Art />
+      {next && <Button className="relative z-10 shrink-0 rounded-full bg-surface max-sm:w-full" onClick={() => setOpen(true)}>View details<ArrowRight className="size-4" aria-hidden /></Button>}
+      {open && <Dialog title={title} sub={`${number(rows.length)} ${many}`} onClose={() => setOpen(false)}><div className="-mx-5 -my-4"><PlainTable columns={columns} rows={rows} /></div></Dialog>}
+    </section>
+  );
+}
+
 export function OccupancySummary() {
-  const query = useApi('/occupancy/summary'); const pct = (r) => `${r.total ? Math.round(((r.occupied ?? 0) / r.total) * 100) : 0}%`;
-  const cols = (name) => [{ key: 'name', label: name, show: (r) => humanize(r.name) }, { key: 'total', label: 'Beds', right: true }, { key: 'occupied', label: 'Occupied', right: true }, { key: 'reserved', label: 'Reserved', right: true }, { key: 'vacant', label: 'Vacant', right: true }, { key: 'unavailable', label: 'Not in use', right: true }, { key: 'p', label: 'Full', right: true, show: pct }];
+  const query = useApi('/occupancy/summary'); const { me } = useSession();
   const people = (label) => [{ key: 'name', label: 'Resident', show: (r) => <Link className="font-medium hover:text-brand-text" to={`/residents/${r.resident_id}`}>{r.name}</Link> }, { key: 'room', label: 'Bed', show: (r) => <RoomTag>{r.room}</RoomTag> }, { key: 'date', label, right: true, show: (r) => date(r.date) }];
   return (
     <>
-      <PageHeader title="Occupancy summary" />
-      <Load query={query}>{(o) => <div className="grid gap-5 lg:grid-cols-2">
-        <Card title="All beds" className="lg:col-span-2"><BedBar data={o.total} legend /></Card>
-        <ChartCard className="lg:col-span-2" title="Occupancy over 12 months" note="Beds filled on the last day of each month" rows={o.trend} columns={[{ key: 'month', label: 'Month', show: (r) => monthName(r.month, 'long') }, { key: 'occupied', label: 'Beds filled', right: true }, { key: 'percent', label: 'Full', right: true, show: (r) => `${r.percent}%` }]}>
-          <TimeChart rows={o.trend} x="month" title={(m) => monthName(m, 'long')} axisLabel={monthShort} domain={[0, 100]} format={(v) => `${v}%`} series={[{ key: 'percent', label: 'Occupancy', color: 'var(--c1)' }]} />
-        </ChartCard>
-        <Card title="By facility" flush><PlainTable columns={cols('Facility')} rows={o.byFacility} /></Card>
-        <Card title="By room type" flush><PlainTable columns={cols('Type')} rows={o.byType} /></Card>
-        <Card title="Arriving" flush><PlainTable columns={people('Check-in')} rows={o.arriving} empty="No upcoming bookings" /></Card>
-        <Card title="Leaving" flush><PlainTable columns={people('Exit date')} rows={o.leaving} empty="No one has given notice" /></Card>
-      </div>}</Load>
+      <PageHeader title="Occupancy summary" about="Real-time occupancy overview of your hostel"><span className="inline-flex h-11 items-center gap-2 rounded-xl border border-line bg-surface px-4 text-sm font-medium shadow-low"><CalendarDays className="size-4 text-brand-text" aria-hidden />Today, {date(new Date().toLocaleDateString('en-CA'))}</span></PageHeader>
+      <Load query={query}>{(o) => { const t = o.total; const now = o.trend.at(-1)?.percent; const before = o.trend.at(-2)?.percent; return (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+            <TintStat tone="brand" icon={BedDouble} art={BedDouble} label="Total beds" value={number(t.total ?? 0)} note={t.reserved ? `${number(t.reserved)} reserved` : me.facilities.length > 1 ? `Across ${me.facilities.length} facilities` : null} />
+            <TintStat tone="good" icon={UsersRound} art={BedDouble} label="Occupied" value={number(t.occupied ?? 0)} trend={<Change now={now} before={before} />} note={`${pct(t.occupied, t.total)}% occupancy`} />
+            <TintStat tone="info" icon={BedSingle} art={BedDouble} label="Vacant" value={number(t.vacant ?? 0)} note={`${pct(t.vacant, t.total)}% available`} />
+            <TintStat tone="bad" icon={Ban} art={BedDouble} label="Not in use" value={number(t.unavailable ?? 0)} note={`${pct(t.unavailable, t.total)}%`} />
+          </div>
+          <TrendCard trend={o.trend} />
+          <div className="grid gap-5 min-[1440px]:grid-cols-2">
+            <Breakdown title="By facility" icon={Building2} glyph={Building2} nameLabel="Facility" name={(r) => r.name} rows={o.byFacility} to="/r/facilities" />
+            <Breakdown title="By room type" icon={DoorClosed} nameLabel="Room type" name={(r) => humanize(r.name)} rows={o.byType} to="/occupancy" />
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <Upcoming tone="brand" icon={CalendarDays} art={Suitcase} title="Arriving" rows={o.arriving} none="No upcoming arrivals" many={o.arriving.length === 1 ? 'reserved bed' : 'reserved beds'} columns={people('Check-in')} />
+            <Upcoming tone="good" icon={DoorOpen} art={Exit} title="Leaving" rows={o.leaving} none="No upcoming departures" many={o.leaving.length === 1 ? 'resident has given notice' : 'residents have given notice'} columns={people('Exit date')} />
+          </div>
+        </div>
+      ); }}</Load>
     </>
   );
 }
