@@ -9,15 +9,19 @@
   --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   color-scheme: light;
-  --brand: #34b3ea; /* replaced by the vendor's colour at sign-in */
+  --brand: #35aedd; /* primary accent; replaced by the vendor's colour at sign-in */
   --on-brand: #10201c; /* dark text: white is hard to read on a light brand colour */
-  --page: #f6f8fb; --surface: #ffffff; --raised: #ffffff; --sunken: #f1f4f8; --line: #e5e9f0; --line-strong: #cdd5e0;
-  --ink: #0f1a2e; --soft: #475569; --faint: #5f6e84;
+  --page: #f4f8fc; --surface: #ffffff; --raised: #ffffff; --sunken: #eef4f9; --line: #e5edf3; --line-strong: #cbd8e3;
+  --ink: #172b3c; --soft: #64748b; --faint: #64748b;
   --brand-text: color-mix(in oklab, var(--brand) 62%, #0b1220);
   --brand-wash: color-mix(in oklab, var(--brand) 10%, var(--surface)); --brand-soft: color-mix(in oklab, var(--brand) 18%, var(--surface));
   --brand-hi: color-mix(in oklab, var(--brand) 50%, #fff); --brand-lo: color-mix(in oklab, var(--brand) 70%, #fff); --brand-glow: color-mix(in oklab, var(--brand) 38%, transparent);
-  --good: #0a7a2f; --good-wash: #e5f5e9; --warn: #8a5300; --warn-wash: #fdf1d6; --bad: #b3261e; --bad-wash: #fdeae8; --info: #1d5fb4; --info-wash: #e7f0fc;
-  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; --grid: #e8ecf2;
+  --good: #159b72; --good-wash: #e3f5ee; --warn: #e5a000; --warn-wash: #fdf3d9; --bad: #d14343; --bad-wash: #fbeaea;
+  /* Darker shades of the status colours for text, so small labels stay readable (WCAG AA) */
+  --good-ink: #10805e; --warn-ink: #8f6400; --bad-ink: #c03838;
+  /* Desktop side menu */
+  --rail: #286c91; --rail-on: #d9f0fc; --rail-on-ink: #286c91; --info: #1d5fb4; --info-wash: #e7f0fc;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; --grid: #e5edf3;
   --shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 16px 40px -16px rgb(15 23 42 / 0.22); --shadow-low: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.1);
   /* Side menu and welcome panel: a very light tint of the vendor's colour */
   --side: color-mix(in oklab, var(--brand) 20%, #ffffff); --side-line: color-mix(in oklab, var(--brand) 32%, #ffffff); --side-ink: var(--ink); --side-soft: color-mix(in oklab, var(--ink) 82%, var(--brand)); --side-on: color-mix(in oklab, var(--brand) 36%, #ffffff);
@@ -32,7 +36,9 @@
   --ink: #e6ebf3; --soft: #a1acbd; --faint: #8693a6;
   --brand-text: color-mix(in oklab, var(--brand) 55%, #fff);
   --brand-wash: color-mix(in oklab, var(--brand) 24%, var(--surface)); --brand-soft: color-mix(in oklab, var(--brand) 32%, var(--surface));
-  --good: #6fd08a; --good-wash: #16301f; --warn: #f0bd5f; --warn-wash: #35290f; --bad: #ff9a92; --bad-wash: #3c1c1a; --info: #8cbcf7; --info-wash: #182b44;
+  --good: #3cc49a; --good-wash: #12302a; --warn: #f0bd5f; --warn-wash: #35290f; --bad: #ff8a85; --bad-wash: #3c1c1a;
+  --good-ink: var(--good); --warn-ink: var(--warn); --bad-ink: var(--bad);
+  --rail: #143a50; --rail-on: rgb(53 174 221 / 0.22); --rail-on-ink: #d9f0fc; --info: #8cbcf7; --info-wash: #182b44;
   --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; --grid: #222b3b;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7); --shadow-low: 0 1px 2px rgb(0 0 0 / 0.3);
   --side: #0e131d; --side-line: #1e2635; --side-ink: #ffffff; --side-soft: rgb(255 255 255 / 0.7); --side-on: color-mix(in oklab, var(--brand) 26%, #0e131d);
@@ -82,11 +88,8 @@
 /* Main buttons: a soft top light and a coloured shadow. */
 @utility btn-brand { background: linear-gradient(180deg, var(--brand-hi), var(--brand-lo)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.18), 0 1px 2px rgb(15 23 42 / 0.18), 0 6px 16px -8px var(--brand-glow); }
 @utility num { font-variant-numeric: tabular-nums; }
-/* Wide tables show a slim bar while the pointer is over them, because a mouse cannot scroll sideways without one. */
-@utility scroll-x {
-  overflow-x: auto; overflow-y: hidden;
-  @media (hover: hover) { scrollbar-width: thin; scrollbar-color: transparent transparent; &:hover { scrollbar-color: var(--line-strong) transparent; } }
-}
+/* Wide tables scroll sideways without a visible bar (trackpad, Shift + wheel, touch). */
+@utility scroll-x { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
 /* Softens the top and bottom edge of a menu that has more to scroll. */
 @utility fade-y { mask-image: linear-gradient(to bottom, transparent, #000 0.75rem, #000 calc(100% - 2.5rem), transparent); }
 
@@ -102,7 +105,7 @@
 @media (min-width: 1024px) and (max-height: 780px) {
   .login-side { padding-block: 1rem; }
   .login-card { padding: 1.75rem 2rem; }
-  .login-logo { width: 2.5rem; height: 2.5rem; margin-bottom: 0.875rem; }
+  .login-logo { width: 4rem; height: 4rem; margin-bottom: 0.875rem; }
   .login-title { font-size: 1.5rem; }
   .login-sub { margin-bottom: 1rem; }
   .login-gap { height: 0.875rem; }
@@ -188,6 +191,11 @@ html.native img { -webkit-user-drag: none; }
 @media (prefers-reduced-motion: reduce) { .dot-bounce, .loader-breathe, .loader-ring, .loader-bar { animation-duration: 3s; } }
 
 /* Side menu: the open item slides in with a soft gradient and its icon pops; every item presses in when clicked. */
+/* Desktop side menu: deep navy from the logo, white text. Only the open page uses the brand colour. */
+.rail { --side: var(--rail); --side-line: rgb(255 255 255 / 0.14); --side-ink: #ffffff; --side-soft: rgb(255 255 255 / 0.82); --side-on: var(--rail-on);
+  --color-side: var(--side); --color-side-line: var(--side-line); --color-side-ink: var(--side-ink); --color-side-soft: var(--side-soft); --color-side-on: var(--side-on); }
+.rail .nav-item:not([aria-current='page']):hover { background: rgb(255 255 255 / 0.1); }
+.rail .nav-item[aria-current='page'] { color: var(--rail-on-ink); }
 .nav-item { transition: transform 140ms ease-out, background-color 160ms ease-out, color 160ms ease-out, box-shadow 200ms ease-out; }
 .nav-item:active { transform: scale(0.96); }
 .nav-item:not([aria-current='page']):hover { background: linear-gradient(90deg, var(--side-on), color-mix(in oklab, var(--side-on) 35%, transparent)); }
@@ -200,3 +208,6 @@ html.native img { -webkit-user-drag: none; }
 /* Sign-in: a phone icon inside the mobile box and a rounded, taller main button. */
 .login-form input[type='tel'] { padding-left: 2.75rem; background: var(--surface) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z'/%3E%3C/svg%3E") no-repeat 0.95rem center / 1.15rem; }
 .login-form button[type='submit'] { min-height: 3.25rem; border-radius: 9999px; font-size: 1.05rem; }
+
+/* Status text uses the darker shade of each status colour; dots, bars and charts keep the palette colour. */
+@layer utilities { .text-good { color: var(--good-ink); } .text-warn { color: var(--warn-ink); } .text-bad { color: var(--bad-ink); } }

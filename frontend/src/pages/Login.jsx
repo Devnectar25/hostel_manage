@@ -21,7 +21,7 @@ const TestCode = ({ value }) => (value ? <Note tone="info" className="mb-4">Test
 
 /** A small hostel building with trees, drawn for the phone sign-in header. */
 const HostelArt = () => (
-  <svg aria-hidden viewBox="0 0 170 140" className="pointer-events-none absolute top-[calc(var(--sat)_+_2.75rem)] right-2 h-[8.5rem] w-auto">
+  <svg aria-hidden viewBox="0 0 170 140" className="pointer-events-none -mr-3 h-32 w-auto shrink-0">
     <ellipse cx="92" cy="128" rx="78" ry="10" fill="color-mix(in oklab, var(--brand) 22%, var(--surface))" />
     <rect x="104" y="40" width="48" height="86" rx="3" fill="color-mix(in oklab, var(--brand) 30%, var(--surface))" /><rect x="102" y="36" width="52" height="6" rx="2" fill="color-mix(in oklab, var(--brand) 55%, #1c4b6e)" />
     {[0, 1, 2].map((r) => [0, 1].map((c) => <rect key={`s${r}${c}`} x={112 + c * 20} y={50 + r * 24} width="12" height="14" rx="2" fill={(r + c) % 2 ? '#fde68a' : 'color-mix(in oklab, var(--brand) 60%, #1c4b6e)'} />))}
@@ -35,8 +35,8 @@ const HostelArt = () => (
 );
 /** Mobile code or email: two tabs with icons; the open one is a blue pill. */
 const Ways = ({ value, onChange }) => (
-  <div role="group" aria-label="Sign-in method" className="grid grid-cols-2 gap-1 rounded-2xl bg-side p-1 ring-1 ring-side-line">
-    {[['otp', 'Mobile code', Smartphone], ['password', 'Email and password', Mail]].map(([k, label, I]) => <button key={k} type="button" aria-pressed={value === k} onClick={() => onChange(k)} className={cx('nav-item flex h-11 items-center justify-center gap-2 rounded-xl px-2 text-sm font-medium whitespace-nowrap', value === k ? 'btn-brand font-semibold text-on-brand' : 'text-soft hover:text-ink')}><I className="size-[1.1rem] shrink-0" aria-hidden />{label}</button>)}
+  <div role="group" aria-label="Sign-in method" className="grid grid-cols-2 gap-1 rounded-2xl bg-side p-1 ring-1 ring-side-line lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]">
+    {[['otp', 'Mobile code', 'Mobile code', Smartphone], ['password', 'Email and password', 'Email', Mail]].map(([k, label, short, I]) => <button key={k} type="button" aria-pressed={value === k} aria-label={label} onClick={() => onChange(k)} className={cx('nav-item flex min-h-11 min-w-0 items-center justify-center gap-2 rounded-xl px-2 py-1.5 text-sm font-medium', value === k ? 'btn-brand font-semibold text-on-brand' : 'text-soft hover:text-ink')}><I className="size-[1.1rem] shrink-0" aria-hidden /><span className="min-w-0 text-center leading-tight lg:hidden">{short}</span><span className="min-w-0 truncate max-lg:hidden">{label}</span></button>)}
   </div>
 );
 
@@ -58,15 +58,18 @@ export function Login() {
     <SessionProvider me={NOBODY}>
       <main className="flex min-h-[calc(100dvh_-_var(--sat))] flex-col bg-page lg:grid lg:grid-cols-[minmax(0,1.15fr)_minmax(27rem,1fr)]">
         <section className="relative hidden overflow-hidden lg:block"><HostelScene className="absolute inset-0 size-full" /><p className="absolute inset-x-0 bottom-0 p-8 text-lg font-medium text-white">Rooms, bills, visitors and meals in one place.</p></section>
-        <section className="relative flex min-h-[38dvh] flex-col overflow-hidden bg-linear-to-br from-[color-mix(in_oklab,var(--brand)_34%,var(--surface))] to-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] px-6 pt-4 pb-16 text-ink lg:hidden">
+        <section className="relative flex flex-col overflow-hidden bg-linear-to-br from-[color-mix(in_oklab,var(--brand)_34%,var(--surface))] to-[color-mix(in_oklab,var(--brand)_14%,var(--surface))] px-6 pt-4 pb-14 text-ink lg:hidden">
           <span aria-hidden className="absolute -top-16 -right-14 size-56 rounded-full bg-surface/40" /><span aria-hidden className="absolute -bottom-20 -left-10 size-44 rounded-full bg-surface/30" /><span aria-hidden className="absolute top-20 right-44 size-2.5 rounded-full bg-brand/40" /><span aria-hidden className="absolute top-10 right-32 size-2 rounded-full bg-brand/30" />
-          <HostelArt />
-          {phoneSized() ? <button type="button" aria-label="Back to the introduction" onClick={() => setIntro(true)} className="relative -ml-1 grid size-10 place-items-center rounded-full bg-surface/70 shadow-sm active:bg-surface"><ChevronLeft className="size-5" aria-hidden /></button> : <span className="block h-10" />}
-          <div className="relative mt-auto flex items-center gap-4 pt-6"><span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface shadow-[0_10px_24px_-10px_rgb(28_150_208/0.55)] ring-1 ring-brand/15"><img src="/icon.svg" alt="" className="size-11 rounded-xl" /></span><div><h1 className="text-[1.7rem] leading-tight font-bold">Welcome back</h1><p className="text-soft">Sign in to your hostel</p></div></div>
+          {/* The drawing has its own row, so large phone font sizes cannot push the title into it. */}
+          <div className="relative flex items-start justify-between gap-3">
+            {phoneSized() ? <button type="button" aria-label="Back to the introduction" onClick={() => setIntro(true)} className="-ml-1 grid size-10 shrink-0 place-items-center rounded-full bg-surface/70 shadow-sm active:bg-surface"><ChevronLeft className="size-5" aria-hidden /></button> : <span className="block h-10" />}
+            <HostelArt />
+          </div>
+          <div className="relative mt-2 flex min-w-0 items-center gap-4"><span className="grid size-16 shrink-0 place-items-center rounded-2xl bg-surface shadow-[0_10px_24px_-10px_var(--brand-glow)] ring-1 ring-brand/15"><img src="/icon.svg" alt="" className="size-11 rounded-xl" /></span><div className="min-w-0"><h1 className="text-[1.7rem] leading-tight font-bold">Welcome back</h1><p className="text-soft">Sign in to your hostel</p></div></div>
         </section>
         <section className="relative z-10 -mt-8 flex flex-1 flex-col items-center rounded-t-[2rem] bg-surface px-6 pt-7 pb-[calc(1rem_+_var(--sab))] shadow-[0_-12px_32px_-16px_rgb(0_0_0/0.3)] sm:bg-page sm:shadow-none lg:mt-0 lg:rounded-none sm:bg-(image:--login) sm:px-5 sm:py-8 sm:shadow-none lg:mt-0 lg:justify-center lg:rounded-none lg:py-10 login-side">
           <div className="login-form w-full max-w-[26rem] sm:rounded-3xl sm:border sm:border-line sm:bg-surface sm:p-9 sm:shadow-[0_1px_2px_rgb(18_30_60/0.05),0_24px_60px_-24px_rgb(18_30_60/0.28)] sm:ring-4 sm:ring-surface/60 login-card">
-            <img src="/icon.svg" alt="" className="login-logo mb-4 size-11 rounded-xl max-lg:hidden sm:mb-5 sm:size-12" />
+            <img src="/icon.svg" alt="" className="login-logo mb-5 size-20 rounded-2xl shadow-[0_10px_24px_-12px_rgb(28_120_180/0.45)] ring-1 ring-line max-lg:hidden" />
             {s ? <>{back}<h1 className="text-2xl">{s.title}</h1><p className="mt-1 mb-5 text-soft">{s.about}</p>{s.body}</> : (
               <>
                 <h1 className="login-title text-[1.75rem] leading-tight max-lg:hidden">Sign in to your hostel</h1><p className="login-sub mt-1 mb-5 text-soft max-lg:mt-0 max-lg:font-medium max-lg:text-ink sm:mt-1.5 sm:mb-6">{way === 'otp' ? 'For residents, parents and gate staff.' : 'For owners, wardens and office staff.'}<span aria-hidden className="mt-2 block h-[3px] w-10 rounded-full bg-brand lg:hidden" /></p>

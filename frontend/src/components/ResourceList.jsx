@@ -1,4 +1,5 @@
 // Search, filters, table, create, import and export for any resource.
+import { createPortal } from 'react-dom';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowUp, ChevronRight, Phone, Download, FileSpreadsheet, FileText, ListFilter, Plus, Search, SlidersHorizontal, Upload, X } from 'lucide-react';
@@ -169,7 +170,8 @@ export function ResourceList({ resource, fixed = {}, initial, embedded, onOpen, 
           <div className="grid gap-3">{allFilters(true)}<div className="grid grid-cols-2 gap-3"><label className="grid gap-1.5 text-sm text-soft">From<input type="date" className="input w-full" value={from} onChange={(e) => setFilters({ from: e.target.value })} /></label><label className="grid gap-1.5 text-sm text-soft">To<input type="date" className="input w-full" value={to} onChange={(e) => setFilters({ to: e.target.value })} /></label></div></div>
         </Dialog>
       )}
-      {phone && meta.can.create && <button type="button" onClick={() => setDialog('create')} className="press no-print fixed right-4 bottom-[calc(5.25rem_+_var(--sab))] z-30 flex h-11 items-center gap-1.5 rounded-full bg-brand pr-4 pl-3.5 text-sm font-semibold text-on-brand shadow-[0_8px_18px_-8px_rgb(0_0_0/0.45)] lg:hidden"><Plus className="size-4.5" strokeWidth={2.4} aria-hidden />{createLabel ?? `New ${meta.title.toLowerCase()}`}</button>}
+      {/* Drawn on <body>: inside the page it would ride along with the page's slide-in animation (a moving parent moves fixed children too). */}
+      {phone && meta.can.create && createPortal(<button type="button" onClick={() => setDialog('create')} className="press no-print fixed right-4 bottom-[calc(5.25rem_+_var(--sab))] z-30 flex h-11 items-center gap-1.5 rounded-full bg-brand pr-4 pl-3.5 text-sm font-semibold text-on-brand shadow-[0_8px_18px_-8px_rgb(0_0_0/0.45)] lg:hidden"><Plus className="size-4.5" strokeWidth={2.4} aria-hidden />{createLabel ?? `New ${meta.title.toLowerCase()}`}</button>, document.body)}
       <Load query={query}>{(d) => (!d.rows.length ? (
         <Empty title={active.length ? 'Nothing matches these filters' : `No ${meta.plural.toLowerCase()} yet`} action={active.length ? null : meta.can.create && <Button icon={Plus} onClick={() => setDialog('create')}>New {meta.title.toLowerCase()}</Button>}>{active.length ? 'Try a different search or clear the filters.' : null}</Empty>
       ) : (

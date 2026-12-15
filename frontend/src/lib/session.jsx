@@ -8,7 +8,8 @@ export const useSession = () => useContext(Session);
 const luminance = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
 export function applyBrand(color) {
   const root = document.documentElement.style;
-  if (!/^#[0-9a-f]{6}$/i.test(color ?? '')) { root.removeProperty('--brand'); root.removeProperty('--on-brand'); return; }
+  // No colour, or the old built-in default (#34b3ea): use the theme's own accent from index.css.
+  if (!/^#[0-9a-f]{6}$/i.test(color ?? '') || color.toLowerCase() === '#34b3ea') { root.removeProperty('--brand'); root.removeProperty('--on-brand'); return; }
   root.setProperty('--brand', color); root.setProperty('--on-brand', luminance(color) > 0.3 ? '#10201c' : '#ffffff');
 }
 export const theme = {

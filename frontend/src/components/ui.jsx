@@ -62,16 +62,22 @@ export function PageHeader({ title, about, children, back, icon: Icon, tile }) {
 }
 /** Three bouncing dots for small waits. The word stays for screen readers. */
 export const Spinner = ({ text = 'Loading' }) => <div role="status" className="flex items-center justify-center p-12"><span className="flex items-end gap-1.5" aria-hidden>{[0, 1, 2].map((i) => <span key={i} className="dot-bounce size-2.5 rounded-full bg-brand" style={{ animationDelay: `${i * 0.15}s` }} />)}</span><span className="sr-only">{text}</span></div>;
-/** Full-screen loader while the app starts: the app icon breathing above a sliding bar. Matches the loader in index.html. */
-export const AppLoader = () => (
-  <div role="status" className="grid min-h-[calc(100dvh_-_var(--sat))] place-items-center bg-page">
-    <div className="flex flex-col items-center">
-      <span className="relative grid size-20 place-items-center"><span aria-hidden className="loader-ring absolute inset-0 rounded-[1.6rem] bg-brand/20" /><img src="/icon.svg" alt="" className="loader-breathe relative size-16 rounded-2xl shadow-[0_12px_28px_-12px_rgb(21_87_199/0.6)]" /></span>
-      <span aria-hidden className="mt-7 block h-1 w-28 overflow-hidden rounded-full bg-sunken"><span className="loader-bar block h-full w-2/5 rounded-full bg-brand" /></span>
-      <span className="sr-only">Loading</span>
+/** Full-screen loader while the app starts: the app icon breathing above a sliding bar. Identical to the loader in index.html.
+ * Its animations are timed from page load (start time 0), like the one in index.html, so each hand-over on the way in
+ * (index.html, then every AppLoader React mounts) lands on the same frame and looks like one loader. */
+export function AppLoader() {
+  const box = useRef(null);
+  useLayoutEffect(() => { box.current?.getAnimations({ subtree: true }).forEach((a) => { a.startTime = 0; }); }, []);
+  return (
+    <div ref={box} role="status" className="fixed inset-0 z-50 grid place-items-center bg-page">
+      <div className="flex flex-col items-center">
+        <span className="relative grid size-20 place-items-center"><span aria-hidden className="loader-ring absolute inset-0 rounded-[1.6rem] bg-brand/25" /><img src="/icon.svg" alt="" className="loader-breathe relative size-16 rounded-2xl" /></span>
+        <span aria-hidden className="mt-7 block h-1 w-28 overflow-hidden rounded-full bg-line"><span className="loader-bar block h-full w-2/5 rounded-full bg-brand" /></span>
+        <span className="sr-only">Loading</span>
+      </div>
     </div>
-  </div>
-);
+  );
+}
 /** Placeholder in the shape of a page (title, figures, a list) while a page's code downloads. */
 export const PageLoader = () => (
   <div role="status" aria-label="Loading" className="page-in">

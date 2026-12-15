@@ -15,13 +15,12 @@ import { SideNav } from './SideNav.jsx';
 import { Avatar, Button, Dialog, Empty, IconTile, LinkTabs, Menu, MenuItem, cx } from './ui.jsx';
 
 export function Brand({ vendor, small }) {
-  const logo = cx('relative rounded-xl object-contain shadow-[0_6px_14px_-6px_rgb(28_150_208/0.75)] ring-2 ring-white/80', small ? 'size-8' : 'size-10');
+  const name = vendor?.name ?? 'Hostel platform'; const cut = name.indexOf(' '); const [first, rest] = cut > 0 ? [name.slice(0, cut), name.slice(cut)] : [name, ''];
+  const logo = cx('shrink-0 rounded-xl bg-white object-contain p-0.5 shadow-[0_2px_6px_rgb(0_0_0/0.18)] ring-1 ring-black/5', small ? 'size-8' : 'size-10');
   return (
     <span className="flex min-w-0 items-center gap-3">
-      <span className="relative shrink-0"><span aria-hidden className="absolute -inset-1 rounded-2xl bg-brand/30 blur-md" />{vendor?.logo ? <img src={fileUrl(vendor.logo)} alt="" className={cx(logo, 'bg-surface')} /> : <img src="/icon.svg" alt="" className={logo} />}</span>
-      <span className="min-w-0 leading-tight">
-        <span className={cx('block truncate bg-linear-to-r from-brand-text via-brand-text to-brand bg-clip-text pb-0.5 font-extrabold tracking-tight text-transparent', small ? 'text-base' : 'text-[20.5px] tracking-[-0.02em]')}>{vendor?.name ?? 'Hostel platform'}</span>
-      </span>
+      <img src={vendor?.logo ? fileUrl(vendor.logo) : '/icon.svg'} alt="" className={logo} />
+      <span title={name} className={cx('min-w-0 truncate leading-none tracking-[-0.015em] text-side-ink', small ? 'text-base' : 'text-[19px]')}><span className="font-extrabold">{first}</span><span className="font-normal opacity-80">{rest}</span></span>
     </span>
   );
 }
@@ -67,7 +66,7 @@ export function NotificationBell({ onNavigate }) {
   const unread = data?.unread ?? 0; const phone = usePhone(); const [sheet, setSheet] = useState(false);
   const open = (n) => { setSheet(false); if (!n.read_at) read.mutate([n.id]); if (n.link) (onNavigate ?? navigate)(n.link); };
   const label = unread ? `Notifications, ${unread} unread` : 'Notifications';
-  const bell = (p) => <button type="button" {...p} className="relative grid size-10 place-items-center rounded-lg text-soft hover:bg-sunken hover:text-ink"><Bell className="size-5" aria-hidden />{unread > 0 && <span className="num absolute top-1 right-0.5 grid min-w-4.5 place-items-center rounded-full bg-bad px-1 text-[11px] font-bold text-surface">{unread > 99 ? '99+' : unread}</span>}</button>;
+  const bell = (p) => <button type="button" {...p} className="press relative grid size-10 shrink-0 place-items-center rounded-xl text-soft hover:bg-sunken hover:text-ink lg:border lg:border-line lg:bg-surface lg:hover:border-line-strong"><Bell className="size-5" aria-hidden />{unread > 0 && <span className="num absolute -top-1.5 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-bad px-1 text-[10.5px] leading-none font-bold text-surface ring-2 ring-surface">{unread > 99 ? '99+' : unread}</span>}</button>;
   const markAll = () => read.mutate();
   // Phones get a bottom sheet; wider screens a dropdown under the bell.
   if (phone) return <>
@@ -87,22 +86,23 @@ export function NotificationBell({ onNavigate }) {
 export function AccountMenu({ to = '/account' }) {
   const { me, signOut } = useSession();
   return (
-    <Menu label="Your account" button={(p) => <button type="button" {...p} className="press ml-1 flex shrink-0 items-center gap-2.5 rounded-full lg:rounded-xl lg:py-1 lg:pr-2 lg:pl-1 lg:hover:bg-sunken"><span className="block rounded-full bg-linear-to-br from-brand to-[color-mix(in_oklab,var(--brand)_55%,#7c3aed)] p-[2px] shadow-low"><span className="block rounded-full bg-surface p-[2px]"><Avatar name={me.user.name} photo={me.user.photo} size="size-8" /></span></span><span className="min-w-0 text-left max-lg:hidden"><span className="block max-w-36 truncate text-sm leading-tight font-semibold">{me.user.name.split(' ')[0]}</span><span className="block max-w-36 truncate text-xs text-soft">{me.role || humanize(me.portal)}</span></span><ChevronDown className="size-4 text-soft max-lg:hidden" aria-hidden /></button>}>
+    <><span aria-hidden className="mx-1 h-8 w-px shrink-0 bg-line max-lg:hidden" /><Menu label="Your account" button={(p) => <button type="button" {...p} className="press flex shrink-0 items-center gap-2.5 rounded-full lg:rounded-xl lg:py-1 lg:pr-2 lg:pl-1 lg:hover:bg-sunken"><span className="block rounded-full ring-2 ring-brand/35 ring-offset-2 ring-offset-surface"><Avatar name={me.user.name} photo={me.user.photo} size="size-9" /></span><span className="min-w-0 text-left max-lg:hidden"><span className="block max-w-36 truncate text-[14.5px] leading-tight font-semibold text-ink">{me.user.name.split(' ')[0]}</span><span className="mt-0.5 block max-w-36 truncate text-xs text-soft">{me.role || humanize(me.portal)}</span></span><ChevronDown className="size-4 text-soft max-lg:hidden" aria-hidden /></button>}>
       <div className="px-3 pt-1.5 pb-2.5"><p className="font-semibold">{me.user.name}</p><p className="text-sm text-soft">{me.role || (me.portal === 'platform' ? 'Platform owner' : me.portal === 'parent' ? 'Parent' : 'Resident')}</p></div>
       <div className="mx-1 mb-1"><ThemeSwitch /></div>
       <MenuItem as={Link} to={to} icon={UserRound}>Account and security</MenuItem>
       {isNative() && <MenuItem icon={Smartphone} onClick={openSetup}>App permissions</MenuItem>}
       <MenuItem icon={LogOut} onClick={signOut}>Sign out</MenuItem>
-    </Menu>
+    </Menu></>
   );
 }
 
 function FacilityPicker() {
   const { me, facilityId, setFacility } = useSession();
-  if (me.facilities.length < 2) return me.facilities[0] ? <span className="hidden truncate text-sm text-soft sm:block">{me.facilities[0].name}</span> : null;
+  const tile = <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-wash text-brand-text"><Building2 className="size-4" /></span>;
+  if (me.facilities.length < 2) return me.facilities[0] ? <span className="hidden min-w-0 items-center gap-2.5 text-[15px] font-semibold text-ink sm:flex">{tile}<span className="truncate">{me.facilities[0].name}</span></span> : null;
   const current = me.facilities.find((x) => String(x.id) === facilityId);
   return (
-    <Menu label="Choose facility" align="left" className="min-w-0" button={(p) => <button type="button" {...p} className="flex h-10 max-w-full items-center gap-2 rounded-lg border border-line-strong bg-surface px-3 text-[15px] font-medium hover:bg-sunken sm:max-w-72"><Building2 className="size-4 shrink-0 text-soft" aria-hidden /><span className="truncate">{current?.name ?? 'All facilities'}</span><ChevronDown className="size-4 shrink-0 text-faint" aria-hidden /></button>}>
+    <Menu label="Choose facility" align="left" className="min-w-0" button={(p) => <button type="button" {...p} className="press flex h-10 max-w-full items-center gap-2.5 rounded-xl border border-line bg-surface pr-2.5 pl-1.5 text-[15px] font-semibold text-ink shadow-[0_1px_2px_rgb(23_43_60/0.04)] hover:border-line-strong sm:max-w-72">{tile}<span className="truncate">{current?.name ?? 'All facilities'}</span><ChevronDown className="ml-0.5 size-4 shrink-0 text-soft" aria-hidden /></button>}>
       <MenuItem active={!current} onClick={() => setFacility('')}>All facilities</MenuItem>
       {me.facilities.map((x) => <MenuItem key={x.id} active={x === current} onClick={() => setFacility(x.id)}>{x.name}</MenuItem>)}
     </Menu>
@@ -188,11 +188,11 @@ export function Shell({ children }) {
   return (
     <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-brand focus:px-4 focus:py-2 focus:text-on-brand">Skip to content</a>
-      <aside className="no-print sticky top-0 hidden h-dvh flex-col border-r border-side-line bg-side text-side-ink lg:flex"><Link to="/" className="flex h-16 items-center px-5"><Brand vendor={me.vendor} /></Link>{menu}</aside>
+      <aside className="no-print rail sticky top-0 hidden h-dvh flex-col border-r border-side-line bg-side text-side-ink lg:flex"><Link to="/" className="mx-3 mb-2 flex h-16 shrink-0 items-center border-b border-side-line px-2"><Brand vendor={me.vendor} /></Link>{menu}</aside>
       {open && <Drawer groups={groups} onClose={() => setOpen(false)} />}
       <div className="flex min-w-0 flex-col">
         <SosBanner /><SupportBanner /><SubscriptionBanner />
-        <header className="no-print sticky top-(--sat) z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-3 lg:px-8">
+        <header className="no-print sticky top-(--sat) z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 sm:gap-3 lg:gap-3.5 lg:px-8">
           <button type="button" aria-label="Open menu" title="Open menu" onClick={() => setOpen(true)} className="press -ml-1.5 grid size-11 shrink-0 place-items-center rounded-xl text-ink hover:bg-sunken lg:hidden"><MenuIcon className="size-6.5" strokeWidth={2.1} aria-hidden /></button>{bar.show && <span className="appbar-title min-w-0 flex-1 truncate text-[17px] font-semibold lg:hidden">{bar.title}</span>}<div className={cx('flex min-w-0', bar.show && 'max-lg:hidden')}><FacilityPicker /></div><span className={cx('flex-1', bar.show && 'max-lg:hidden')} /><QuickFind nav={nav} /><NotificationBell /><AccountMenu />
         </header>
         <main id="main" className="mx-auto w-full max-w-[90rem] flex-1 px-4 py-6 pb-[calc(6rem_+_var(--sab))] lg:px-8 lg:pb-6">{section && <LinkTabs bar items={section.tabs.map((t) => ({ to: t.to, label: t.label, end: !t.resource }))} label={section.label} />}<div key={pathname.replace(/\/\d+$/, '')} className="page-in">{children}</div></main>
