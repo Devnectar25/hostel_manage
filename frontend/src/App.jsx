@@ -24,14 +24,23 @@ function ResourcePage() {
   return m ? <><PageHeader title={m.plural} /><ResourceList key={resource} resource={resource} /></> : <NotFound />;
 }
 
+// Until the first page has shown, a page that is still loading keeps the full-screen loader up, so sign-in goes
+// loader -> page with no placeholder in between. Later page changes use the page-shaped placeholder.
+let shown = false;
+const Shown = () => { useEffect(() => { shown = true; }, []); return null; };
+const PageWait = () => (shown ? <PageLoader /> : <AppLoader />);
+
 function Portal() {
   const { me, ready, client, facilityId } = useSession();
+  // Fetch the first screen's code while the loader is still up, so the loader goes straight to the page instead of to a placeholder.
+  useEffect(() => { if (client) import('./pages/client/ClientApp.jsx'); else if (me.portal === 'platform') import('./pages/Platform.jsx'); else if (window.location.pathname === '/') import('./pages/Home.jsx'); }, [client, me.portal]);
   if (!ready) return <AppLoader />;
   if (client) return <ClientApp />;
   if (me.portal === 'platform') return <Platform />;
   return (
     <Shell>
-      <Suspense fallback={<PageLoader />}>
+      <Suspense fallback={<PageWait />}>
+        <Shown />
         {/* A new key reloads the page content when the facility changes. */}
         <Routes key={facilityId}>
           <Route path="/" element={<Home />} /><Route path="/gate" element={<Gate />} /><Route path="/residents/:id" element={<ResidentPage />} /><Route path="/account" element={<Account />} />

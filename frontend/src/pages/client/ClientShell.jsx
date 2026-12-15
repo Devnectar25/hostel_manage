@@ -46,7 +46,7 @@ export function ClientShell({ children }) {
   return (
     <Client.Provider value={value}>
       <div className="min-h-dvh lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <aside className="sticky top-0 hidden h-dvh flex-col border-r border-side-line bg-side text-side-ink lg:flex"><Link to="/" className="flex h-16 items-center px-5"><Brand vendor={me.vendor} /></Link><SideNav groups={menu.map((g) => ({ ...g, items: g.items.map(([to, label, icon]) => ({ to, label, icon, on: to === pathname })) }))} /></aside>
+        <aside className="rail sticky top-0 hidden h-dvh flex-col border-r border-side-line bg-side text-side-ink lg:flex"><Link to="/" className="mx-3 mb-2 flex h-16 shrink-0 items-center border-b border-side-line px-2"><Brand vendor={me.vendor} /></Link><SideNav groups={menu.map((g) => ({ ...g, items: g.items.map(([to, label, icon]) => ({ to, label, icon, on: to === pathname })) }))} /></aside>
         <div className="min-w-0 pb-[calc(6rem_+_var(--sab))] lg:pb-8">
           <header className="sticky top-(--sat) z-20 flex h-16 items-center gap-2 border-b border-line bg-surface px-4 lg:px-8">{bar.show ? <span className="appbar-title min-w-0 truncate text-[17px] font-semibold lg:hidden">{bar.title}</span> : <Link to="/" className="min-w-0 lg:hidden"><Brand small vendor={me.vendor} /></Link>}
             {me.residents.length > 1 && <select aria-label="Child" className="input ml-auto w-auto max-w-40 lg:ml-0" value={resident.id} onChange={(e) => value.pick(Number(e.target.value))}>{me.residents.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</select>}

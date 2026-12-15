@@ -107,7 +107,7 @@ function Banner({ name, place }) {
   );
 }
 
-const TONES = { brand: ['bg-brand-soft text-brand-text', 'var(--brand)', 'from-brand-wash'], warn: ['bg-warn/15 text-warn', '#f59e0b', 'from-warn-wash'], bad: ['bg-bad/15 text-bad', 'var(--bad)', 'from-bad-wash'], good: ['bg-good/15 text-good', 'var(--good)', 'from-good-wash'], info: ['bg-info/15 text-info', 'var(--info)', 'from-info-wash'] };
+const TONES = { brand: ['bg-brand-soft text-brand-text', 'var(--brand)', 'from-brand-wash'], warn: ['bg-warn/15 text-warn', 'var(--warn)', 'from-warn-wash'], bad: ['bg-bad/15 text-bad', 'var(--bad)', 'from-bad-wash'], good: ['bg-good/15 text-good', 'var(--good)', 'from-good-wash'], info: ['bg-info/15 text-info', 'var(--info)', 'from-info-wash'] };
 /** A small filled line chart in the corner of a stat card. */
 function Spark({ values, color }) {
   const id = useId();
