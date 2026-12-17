@@ -10,6 +10,7 @@ import { useSession } from '../lib/session.jsx';
 import { FormDialog } from './Form.jsx';
 import { RefInput } from './inputs.jsx';
 import { CreateDialog, RecordDrawer } from './Record.jsx';
+import { BuildingSetup } from './BuildingSetup.jsx';
 import { Avatar, Button, Dialog, Empty, Fields, Load, Menu, MenuItem, Note, PAGE_SIZE, Pager, PlainTable, Status, cx, useFits } from './ui.jsx';
 import { STATES, Value } from './Value.jsx';
 
@@ -118,7 +119,8 @@ const BulkDialog = ({ resource, name, action, onClose }) => { const meta = useSe
 export function ResourceList({ resource, fixed = {}, initial, embedded, onOpen, createLabel, hide = [] }) {
   const { meta: all, me } = useSession(); const meta = all[resource]; const navigate = useNavigate(); const { id } = useParams();
   const url = useFilters(); const local = useState({}); const [filters, setFilters] = embedded ? [local[0], (p) => local[1]((s) => ({ ...s, page: undefined, ...p }))] : url;
-  const [dialog, setDialog] = useState(null); const [localId, setLocalId] = useState(null); const [more, setMore] = useState(false);
+  // `built`: a facility just created, whose blocks and rooms are set up next.
+  const [dialog, setDialog] = useState(null); const [built, setBuilt] = useState(null); const [localId, setLocalId] = useState(null); const [more, setMore] = useState(false);
   const { page = 1, sort = '', q = '', from = '', to = '', ...rest } = filters;
   const asked = { q, sort, from, to, ...Object.fromEntries(Object.entries(rest).filter(([k]) => k.startsWith('f_'))), ...fixed };
   const query = useApi(`/r/${resource}${qs({ ...asked, page, size: PAGE_SIZE })}`);
@@ -180,7 +182,8 @@ export function ResourceList({ resource, fixed = {}, initial, embedded, onOpen, 
           <Pager page={d.page} size={d.size} total={d.total} onPage={(p) => setFilters({ page: p })} />
         </div>
       ))}</Load>
-      {dialog === 'create' && <CreateDialog resource={resource} initial={initial} extra={initial} onClose={() => setDialog(null)} />}
+      {dialog === 'create' && <CreateDialog resource={resource} initial={initial} extra={initial} onClose={() => setDialog(null)} onCreated={(row) => { if (resource === 'facilities' && row?.id) setBuilt(row); }} />}
+      {built && <BuildingSetup withStaff facility={built} onClose={() => setBuilt(null)} />}
       {dialog === 'import' && <ImportDialog resource={resource} onClose={() => setDialog(null)} />}
       {dialog?.bulk && <BulkDialog resource={resource} name={dialog.bulk} action={dialog.action} onClose={() => setDialog(null)} />}
       {current && <RecordDrawer key={current} resource={resource} id={current} onClose={close} />}

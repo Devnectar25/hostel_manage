@@ -69,7 +69,7 @@ export function Login() {
         </section>
         <section className="relative z-10 -mt-8 flex flex-1 flex-col items-center rounded-t-[2rem] bg-surface px-6 pt-7 pb-[calc(1rem_+_var(--sab))] shadow-[0_-12px_32px_-16px_rgb(0_0_0/0.3)] sm:bg-page sm:shadow-none lg:mt-0 lg:rounded-none sm:bg-(image:--login) sm:px-5 sm:py-8 sm:shadow-none lg:mt-0 lg:justify-center lg:rounded-none lg:py-10 login-side">
           <div className="login-form w-full max-w-[26rem] sm:rounded-3xl sm:border sm:border-line sm:bg-surface sm:p-9 sm:shadow-[0_1px_2px_rgb(18_30_60/0.05),0_24px_60px_-24px_rgb(18_30_60/0.28)] sm:ring-4 sm:ring-surface/60 login-card">
-            <img src="/icon.svg" alt="" className="login-logo mb-5 size-20 rounded-2xl shadow-[0_10px_24px_-12px_rgb(28_120_180/0.45)] ring-1 ring-line max-lg:hidden" />
+            <img src="/icon.svg" alt="" className="login-logo mb-5 size-20 rounded-2xl shadow-[0_10px_24px_-12px_var(--brand-glow)] ring-1 ring-line max-lg:hidden" />
             {s ? <>{back}<h1 className="text-2xl">{s.title}</h1><p className="mt-1 mb-5 text-soft">{s.about}</p>{s.body}</> : (
               <>
                 <h1 className="login-title text-[1.75rem] leading-tight max-lg:hidden">Sign in to your hostel</h1><p className="login-sub mt-1 mb-5 text-soft max-lg:mt-0 max-lg:font-medium max-lg:text-ink sm:mt-1.5 sm:mb-6">{way === 'otp' ? 'For residents, parents and gate staff.' : 'For owners, wardens and office staff.'}<span aria-hidden className="mt-2 block h-[3px] w-10 rounded-full bg-brand lg:hidden" /></p>

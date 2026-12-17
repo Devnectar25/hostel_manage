@@ -9,26 +9,26 @@
   --sab: var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px));
   --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   color-scheme: light;
-  --brand: #35aedd; /* primary accent; replaced by the vendor's colour at sign-in */
-  --on-brand: #10201c; /* dark text: white is hard to read on a light brand colour */
-  --page: #f4f8fc; --surface: #ffffff; --raised: #ffffff; --sunken: #eef4f9; --line: #e5edf3; --line-strong: #cbd8e3;
-  --ink: #172b3c; --soft: #64748b; --faint: #64748b;
-  --brand-text: color-mix(in oklab, var(--brand) 62%, #0b1220);
-  --brand-wash: color-mix(in oklab, var(--brand) 10%, var(--surface)); --brand-soft: color-mix(in oklab, var(--brand) 18%, var(--surface));
-  --brand-hi: color-mix(in oklab, var(--brand) 50%, #fff); --brand-lo: color-mix(in oklab, var(--brand) 70%, #fff); --brand-glow: color-mix(in oklab, var(--brand) 38%, transparent);
-  --good: #159b72; --good-wash: #e3f5ee; --warn: #e5a000; --warn-wash: #fdf3d9; --bad: #d14343; --bad-wash: #fbeaea;
-  /* Darker shades of the status colours for text, so small labels stay readable (WCAG AA) */
-  --good-ink: #10805e; --warn-ink: #8f6400; --bad-ink: #c03838;
-  /* Desktop side menu */
-  --rail: #286c91; --rail-on: #d9f0fc; --rail-on-ink: #286c91; --info: #1d5fb4; --info-wash: #e7f0fc;
-  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; --grid: #e5edf3;
+  --brand: #1557c7; /* royal blue; replaced by the vendor's colour at sign-in */
+  --on-brand: #ffffff;
+  --page: #f6f8fb; --surface: #ffffff; --raised: #ffffff; --sunken: #f1f4f8; --line: #e5e9f0; --line-strong: #cdd5e0;
+  --ink: #0f1a2e; --soft: #475569; --faint: #5f6e84;
+  --brand-text: color-mix(in oklab, var(--brand) 82%, #000);
+  --brand-wash: color-mix(in oklab, var(--brand) 8%, var(--surface)); --brand-soft: color-mix(in oklab, var(--brand) 14%, var(--surface));
+  --brand-hi: color-mix(in oklab, var(--brand) 82%, #fff); --brand-lo: var(--brand); --brand-glow: color-mix(in oklab, var(--brand) 38%, transparent);
+  --good: #0a7a2f; --good-wash: #e5f5e9; --warn: #8a5300; --warn-wash: #fdf1d6; --bad: #b3261e; --bad-wash: #fdeae8;
+  /* Status colours for text (already dark enough to read on white) */
+  --good-ink: var(--good); --warn-ink: var(--warn); --bad-ink: var(--bad);
+  /* Desktop side menu: white, with the open page in a light tint of the brand */
+  --rail: #ffffff; --rail-ink: var(--ink); --rail-soft: var(--soft); --rail-line: var(--line); --rail-hover: var(--sunken); --rail-on: color-mix(in oklab, var(--brand) 9%, #ffffff); --rail-on-ink: var(--brand-text); --info: #1d5fb4; --info-wash: #e7f0fc;
+  --c1: #257de0; --c2: #f47230; --c3: #00b894; --c4: #f2a600; --c5: #ee7fac; --c6: #008a17; --c7: #6a4ce2; --c8: #ec4647; --grid: #e8ecf2;
   --shadow: 0 1px 2px rgb(15 23 42 / 0.06), 0 16px 40px -16px rgb(15 23 42 / 0.22); --shadow-low: 0 1px 2px rgb(15 23 42 / 0.04), 0 8px 24px -12px rgb(15 23 42 / 0.1);
   /* Side menu and welcome panel: a very light tint of the vendor's colour */
-  --side: color-mix(in oklab, var(--brand) 20%, #ffffff); --side-line: color-mix(in oklab, var(--brand) 32%, #ffffff); --side-ink: var(--ink); --side-soft: color-mix(in oklab, var(--ink) 82%, var(--brand)); --side-on: color-mix(in oklab, var(--brand) 36%, #ffffff);
+  --side: #ffffff; --side-line: var(--line); --side-ink: var(--ink); --side-soft: var(--soft); --side-on: color-mix(in oklab, var(--brand) 9%, #ffffff);
   --hero: radial-gradient(36rem 18rem at 0% 0%, color-mix(in oklab, var(--brand) 13%, transparent), transparent 70%), linear-gradient(115deg, color-mix(in oklab, var(--brand) 8%, #ffffff), #ffffff 70%);
   --login: radial-gradient(60rem 30rem at 100% 0%, color-mix(in oklab, var(--brand) 10%, transparent), transparent 70%);
   /* Hostel picture */
-  --s-sky1: #a8c8ec; --s-sky2: #d5e6f7; --s-sky3: #fcefdf; --s-far: #c2d6ee; --s-far2: #a3bfe2; --s-wall: #fdf7ef; --s-shade: #e9dccb; --s-side: #d3c2ad; --s-trim: color-mix(in oklab, var(--brand) 72%, #06324d); --s-frame: #ffffff; --s-glass: color-mix(in oklab, var(--brand) 45%, #b9d3e6); --s-lit: #ffe39a; --s-shape: #6a4a34; --s-rail: color-mix(in oklab, var(--brand) 30%, #102536); --s-leaf: #86b4a6; --s-leaf2: #6a9d8f; --s-trunk: #6b4f3c; --s-ground: color-mix(in oklab, var(--brand) 42%, #0a2236); --s-path: #ebe0cf;
+  --s-sky1: color-mix(in oklab, var(--brand) 30%, #e4eefb); --s-sky2: color-mix(in oklab, var(--brand) 12%, #f1f6fd); --s-sky3: #fcefdf; --s-far: color-mix(in oklab, var(--brand) 22%, #eef3fb); --s-far2: color-mix(in oklab, var(--brand) 36%, #e6eefa); --s-wall: #fdf7ef; --s-shade: #e9dccb; --s-side: #d3c2ad; --s-trim: color-mix(in oklab, var(--brand) 88%, #000); --s-frame: #ffffff; --s-glass: color-mix(in oklab, var(--brand) 48%, #e8effb); --s-lit: #ffe39a; --s-shape: #6a4a34; --s-rail: color-mix(in oklab, var(--brand) 55%, #061432); --s-leaf: #86b4a6; --s-leaf2: #6a9d8f; --s-trunk: #6b4f3c; --s-ground: color-mix(in oklab, var(--brand) 72%, #04102a); --s-path: #ebe0cf;
 }
 :root[data-theme='dark'] {
   color-scheme: dark;
@@ -36,16 +36,16 @@
   --ink: #e6ebf3; --soft: #a1acbd; --faint: #8693a6;
   --brand-text: color-mix(in oklab, var(--brand) 55%, #fff);
   --brand-wash: color-mix(in oklab, var(--brand) 24%, var(--surface)); --brand-soft: color-mix(in oklab, var(--brand) 32%, var(--surface));
-  --good: #3cc49a; --good-wash: #12302a; --warn: #f0bd5f; --warn-wash: #35290f; --bad: #ff8a85; --bad-wash: #3c1c1a;
+  --good: #6fd08a; --good-wash: #16301f; --warn: #f0bd5f; --warn-wash: #35290f; --bad: #ff9a92; --bad-wash: #3c1c1a;
   --good-ink: var(--good); --warn-ink: var(--warn); --bad-ink: var(--bad);
-  --rail: #143a50; --rail-on: rgb(53 174 221 / 0.22); --rail-on-ink: #d9f0fc; --info: #8cbcf7; --info-wash: #182b44;
+  --rail: var(--surface); --rail-ink: var(--ink); --rail-soft: var(--soft); --rail-line: var(--line); --rail-hover: var(--sunken); --rail-on: color-mix(in oklab, var(--brand) 26%, #0e131d); --rail-on-ink: #ffffff; --info: #8cbcf7; --info-wash: #182b44;
   --c1: #338ced; --c2: #e76624; --c3: #00a888; --c4: #d28e05; --c5: #e24d8b; --c6: #0aac23; --c7: #9887ef; --c8: #eb6263; --grid: #222b3b;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7); --shadow-low: 0 1px 2px rgb(0 0 0 / 0.3);
   --side: #0e131d; --side-line: #1e2635; --side-ink: #ffffff; --side-soft: rgb(255 255 255 / 0.7); --side-on: color-mix(in oklab, var(--brand) 26%, #0e131d);
   --brand-hi: color-mix(in oklab, var(--brand) 85%, #fff); --brand-lo: var(--brand);
   --hero: radial-gradient(36rem 18rem at 0% 0%, color-mix(in oklab, var(--brand) 32%, transparent), transparent 70%), linear-gradient(115deg, #141c2c, #0e131d);
   --login: radial-gradient(60rem 30rem at 100% 0%, color-mix(in oklab, var(--brand) 18%, transparent), transparent 70%);
-  --s-sky1: #050c1e; --s-sky2: #0f2347; --s-sky3: #2b4677; --s-far: #16294d; --s-far2: #0f1f3d; --s-wall: #4a5873; --s-shade: #38445c; --s-side: #2b3548; --s-trim: color-mix(in oklab, var(--brand) 80%, #0b2a40); --s-frame: #dfe5f0; --s-glass: #142542; --s-lit: #ffcb62; --s-shape: #6a3f24; --s-rail: #0a1222; --s-leaf: #1d4550; --s-leaf2: #14343f; --s-trunk: #2c211b; --s-ground: #070d1b; --s-path: #38445c;
+  --s-sky1: #050c1e; --s-sky2: #0f2347; --s-sky3: #2b4677; --s-far: #16294d; --s-far2: #0f1f3d; --s-wall: #4a5873; --s-shade: #38445c; --s-side: #2b3548; --s-trim: #4f7be6; --s-frame: #dfe5f0; --s-glass: #142542; --s-lit: #ffcb62; --s-shape: #6a3f24; --s-rail: #0a1222; --s-leaf: #1d4550; --s-leaf2: #14343f; --s-trunk: #2c211b; --s-ground: #070d1b; --s-path: #38445c;
 }
 
 @theme inline {
@@ -192,9 +192,9 @@ html.native img { -webkit-user-drag: none; }
 
 /* Side menu: the open item slides in with a soft gradient and its icon pops; every item presses in when clicked. */
 /* Desktop side menu: deep navy from the logo, white text. Only the open page uses the brand colour. */
-.rail { --side: var(--rail); --side-line: rgb(255 255 255 / 0.14); --side-ink: #ffffff; --side-soft: rgb(255 255 255 / 0.82); --side-on: var(--rail-on);
+.rail { --side: var(--rail); --side-line: var(--rail-line); --side-ink: var(--rail-ink); --side-soft: var(--rail-soft); --side-on: var(--rail-on);
   --color-side: var(--side); --color-side-line: var(--side-line); --color-side-ink: var(--side-ink); --color-side-soft: var(--side-soft); --color-side-on: var(--side-on); }
-.rail .nav-item:not([aria-current='page']):hover { background: rgb(255 255 255 / 0.1); }
+.rail .nav-item:not([aria-current='page']):hover { background: var(--rail-hover); }
 .rail .nav-item[aria-current='page'] { color: var(--rail-on-ink); }
 .nav-item { transition: transform 140ms ease-out, background-color 160ms ease-out, color 160ms ease-out, box-shadow 200ms ease-out; }
 .nav-item:active { transform: scale(0.96); }
@@ -211,3 +211,15 @@ html.native img { -webkit-user-drag: none; }
 
 /* Status text uses the darker shade of each status colour; dots, bars and charts keep the palette colour. */
 @layer utilities { .text-good { color: var(--good-ink); } .text-warn { color: var(--warn-ink); } .text-bad { color: var(--bad-ink); } }
+
+/* Sample CCTV feeds on the Cameras page (shown until real cameras are added). */
+@keyframes cam-pan { 0%, 100% { transform: scale(1.12) translateX(-3%); } 50% { transform: scale(1.12) translateX(3%); } }
+@keyframes cam-walk { from { transform: translateX(-12%); } to { transform: translateX(112%); } }
+@keyframes cam-blink { 50% { opacity: 0.15; } }
+@keyframes cam-flicker { 0%, 100% { opacity: 0.06; } 50% { opacity: 0.11; } }
+.cam-pan { animation: cam-pan 26s ease-in-out infinite; transform-origin: 50% 60%; }
+.cam-walk { animation: cam-walk 14s linear infinite; }
+.cam-blink { animation: cam-blink 1.2s steps(1) infinite; }
+.cam-lines { background: repeating-linear-gradient(0deg, rgb(255 255 255 / 0.9) 0 1px, transparent 1px 3px); animation: cam-flicker 0.18s steps(2) infinite; mix-blend-mode: overlay; }
+.cam-vignette { background: radial-gradient(ellipse at center, transparent 55%, rgb(0 0 0 / 0.55)); }
+@media (prefers-reduced-motion: reduce) { .cam-pan, .cam-walk, .cam-blink, .cam-lines { animation: none; } }

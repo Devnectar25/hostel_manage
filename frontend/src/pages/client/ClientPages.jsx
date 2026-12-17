@@ -94,7 +94,7 @@ function PayDialog({ amount, invoices, onClose }) {
     let answered = false;
     const rzp = new window.Razorpay({
       key: o.key, order_id: o.id, amount: o.amount, currency: 'INR', name: o.business, description: `Hostel payment for ${o.name}`,
-      prefill: { name: o.name, contact: o.phone ?? '', email: o.email ?? '' }, notes: { resident: o.name }, theme: { color: o.color || '#34b3ea' },
+      prefill: { name: o.name, contact: o.phone ?? '', email: o.email ?? '' }, notes: { resident: o.name }, theme: { color: o.color || '#1557c7' },
       retry: { enabled: true }, remember_customer: false,
       handler: async (resp) => {
         answered = true;

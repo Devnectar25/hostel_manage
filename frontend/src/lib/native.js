@@ -1,7 +1,7 @@
 // The Android app (Capacitor) loads this same website. Everything here makes it behave like a native app,
 // and does nothing in a normal browser tab.
 import { useEffect, useRef } from 'react';
-import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import { Capacitor, SystemBars, SystemBarsStyle, registerPlugin } from '@capacitor/core';
 import { toast } from './toast.js';
 
 /** True inside the Android app. */
@@ -175,6 +175,15 @@ export async function askPermission(key) {
     if (key === 'location') { const { Geolocation } = await import('@capacitor/geolocation'); return norm((await Geolocation.requestPermissions({ permissions: ['location'] })).location); }
   } catch { return 'denied'; }
   return 'granted';
+}
+
+const AppSettings = registerPlugin('AppSettings');
+/** True when the app can open its own page in Android Settings (needs the app built after this was added). */
+export const canOpenSettings = () => isNative() && Capacitor.isPluginAvailable('AppSettings');
+/** Opens this app's page in Android Settings, or with page 'location' the phone's Location switch. */
+export async function openAppSettings(page = 'app') {
+  if (!canOpenSettings()) return false;
+  try { await AppSettings.open({ page }); return true; } catch { return false; }
 }
 
 /* ---------- Notifications ---------- */

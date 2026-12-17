@@ -52,9 +52,11 @@ export function RefInput({ def, value, onChange, multiple, facility, inputProps 
   for (const o of [...(chosen.data ?? []), ...(found.data ?? [])]) names.current[o.value] = o.label;
   const name = (id) => names.current[id] ?? '…';
   const offline = found.error?.status === 0 && def.ref === 'residents' ? residentDirectory().filter((o) => o.label.toLowerCase().includes(q.toLowerCase())).slice(0, 50) : null;
-  const rows = (offline ?? found.data ?? []).filter((o) => !multiple || !picked.includes(o.value));
+  const rows = (offline ?? found.data ?? []).filter((o) => !multiple || !picked.includes(o.value)).sort((x, y) => Boolean(x.why) - Boolean(y.why)); // ones that can be picked first
   useEffect(() => { if (open) list.current?.scrollIntoView({ block: 'nearest' }); }, [open, rows.length]);
   const pick = (o) => {
+    if (o.why) return; // not available now (the reason is shown in the list)
+    def.onPick?.(o);
     names.current[o.value] = o.label;
     onChange(multiple ? [...picked, o.value] : o.value);
     setQ(''); setAt(0);
@@ -81,7 +83,7 @@ export function RefInput({ def, value, onChange, multiple, facility, inputProps 
       </div>
       {open && (
         <ul ref={list} id={listId} role="listbox" aria-label={def.label} className="absolute z-40 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-line bg-raised p-1 shadow-pop">
-          {rows.map((o, i) => <li key={o.value} role="option" aria-selected={i === at} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)} onMouseEnter={() => setAt(i)} className={cx('cursor-pointer rounded-lg px-3 py-2 text-[15px]', i === at && 'bg-sunken')}>{o.label}</li>)}
+          {rows.map((o, i) => <li key={o.value} role="option" aria-selected={i === at} aria-disabled={o.why ? true : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)} onMouseEnter={() => setAt(i)} className={cx('rounded-lg px-3 py-2 text-[15px]', o.why ? 'cursor-not-allowed' : 'cursor-pointer', i === at && 'bg-sunken')}>{o.why ? <><span className="block truncate text-faint">{o.label}</span><span className="block text-xs text-warn">{o.why}</span></> : o.label}</li>)}
           {!rows.length && <li className="px-3 py-2 text-soft">{found.isFetching ? 'Searching…' : found.isError ? found.error.message : 'No matches'}</li>}
         </ul>
       )}
@@ -291,7 +293,7 @@ export function Input({ def, name, value, onChange, onBlur, error, id, label, fa
     case 'phone': return text('tel', { inputMode: 'numeric', autoComplete: 'off', placeholder: '10-digit mobile', onChange: (e) => onChange(phoneInput(e.target.value)) });
     case 'email': return text('email', { maxLength: 254, autoComplete: 'off', onChange: (e) => onChange(e.target.value.replace(/\s/g, '')) });
     case 'password': return text('password', { autoComplete: def.autoComplete ?? 'new-password' });
-    case 'color': return <div className="flex gap-2"><input type="color" aria-label={`${def.label} picker`} className="h-[2.625rem] w-14 shrink-0 rounded-lg border border-line-strong bg-surface p-1" value={/^#[0-9a-f]{6}$/i.test(value ?? '') ? value : '#35aedd'} onChange={(e) => onChange(e.target.value)} />{text('text', { placeholder: '#1557c7' })}</div>;
+    case 'color': return <div className="flex gap-2"><input type="color" aria-label={`${def.label} picker`} className="h-[2.625rem] w-14 shrink-0 rounded-lg border border-line-strong bg-surface p-1" value={/^#[0-9a-f]{6}$/i.test(value ?? '') ? value : '#1557c7'} onChange={(e) => onChange(e.target.value)} />{text('text', { placeholder: '#1557c7' })}</div>;
     case 'bool': return <label className="flex min-h-[2.625rem] cursor-pointer items-center gap-2.5"><input {...p} aria-label={undefined} type="checkbox" className="size-[1.15rem] shrink-0 accent-(--brand)" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} /><span>{def.label}</span></label>;
     case 'select': return <select {...p} className="input" value={value ?? ''} onChange={(e) => onChange(e.target.value || null)}>{(!def.required || value == null) && <option value="">{def.required ? 'Select' : 'None'}</option>}{def.options.map((o) => <option key={optionValue(o)} value={optionValue(o)}>{optionLabel(o)}</option>)}</select>;
     case 'multi': return <CheckList options={def.options} value={value} onChange={onChange} label={def.label} />;

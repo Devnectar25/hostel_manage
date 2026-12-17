@@ -21,7 +21,7 @@
     },
     "LocalNotifications": {
       "smallIcon": "ic_stat_notify",
-      "iconColor": "#34b3ea"
+      "iconColor": "#1557c7"
     }
   },
   "backgroundColor": "#f6f8fb",

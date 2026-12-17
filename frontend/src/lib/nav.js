@@ -1,5 +1,5 @@
 // Staff navigation. Each entry groups related lists as tabs. Entries a role cannot open are left out.
-import { BedDouble, Bell, Boxes, Building2, CalendarCheck, ChartNoAxesColumn, ClipboardList, DoorOpen, Dumbbell, FileBarChart, Hotel, House, Luggage, Megaphone, MessageSquareHeart, Package, ReceiptIndianRupee, ReceiptText, Scale, ScrollText, Settings, Siren, UserCog, Users, UsersRound, Utensils, Wallet, WashingMachine, Zap } from 'lucide-react';
+import { BedDouble, Bell, Boxes, Building2, CalendarCheck, Cctv, Coffee, ChartNoAxesColumn, ClipboardList, DoorOpen, Dumbbell, FileBarChart, Hotel, House, Luggage, Megaphone, MessageSquareHeart, Package, ReceiptIndianRupee, ReceiptText, Scale, ScrollText, Settings, Siren, UserCog, Users, UsersRound, Utensils, Wallet, WashingMachine, Zap } from 'lucide-react';
 
 const r = (resource, label) => ({ to: `/r/${resource}`, label, resource });
 const page = (to, label, module, action) => ({ to, label, module, action });
@@ -14,12 +14,14 @@ export const GROUPS = [
     { label: 'Occupancy', icon: BedDouble, tabs: [page('/occupancy', 'Bed map', 'occupancy'), page('/occupancy/summary', 'Summary', 'occupancy'), page('/occupancy/search', 'Find a bed', 'occupancy')] },
     { label: 'Attendance', icon: CalendarCheck, tabs: [page('/attendance', 'Roll call', 'attendance', 'approve'), page('/attendance/month', 'Monthly view', 'attendance', 'approve'), r('roll_calls', 'All roll calls'), r('attendance', 'Records'), page('/attendance/faces', 'Face ID', 'attendance'), r('devices', 'Devices')], needs: ['attendance', 'approve'] },
     { label: 'Leave', icon: Luggage, tabs: [r('leaves', 'Leave')] },
+    { label: 'Breaks', icon: Coffee, tabs: [r('breaks', 'Breaks')] },
     { label: 'Discipline', icon: Scale, tabs: [r('discipline', 'Cases')] },
   ] },
   { title: 'Daily work', items: [
     { label: 'Complaints', icon: ClipboardList, tabs: [r('complaints', 'Complaints'), r('sla_rules', 'Response rules')] },
     { label: 'Emergency', icon: Siren, tabs: [r('emergencies', 'Alerts'), r('emergency_contacts', 'Contacts'), r('response_checklists', 'Checklists')] },
     { label: 'Visitors', icon: UsersRound, tabs: [r('visitors', 'Visitors'), r('visitor_blacklist', 'Blocked'), r('saved_visitors', 'Saved visitors')] },
+    { label: 'Cameras', icon: Cctv, tabs: [page('/cameras', 'Live view', 'cameras'), r('cameras', 'Cameras')] },
     { label: 'Parcels', icon: Package, tabs: [r('parcels', 'Parcels')] },
     { label: 'Food', icon: Utensils, tabs: [page('/food', 'Menu', 'food'), page('/food/headcount', 'Headcount', 'food'), r('menus', 'Edit menu'), r('meal_skips', 'Skipped meals'), r('meal_ratings', 'Ratings')] },
     { label: 'Laundry', icon: WashingMachine, tabs: [r('laundry_orders', 'Orders'), r('laundry_subscriptions', 'Subscriptions'), r('laundry_plans', 'Plans'), r('laundry_rates', 'Rates')] },
