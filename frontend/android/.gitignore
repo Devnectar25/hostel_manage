@@ -3,6 +3,8 @@
 # Built application files
 *.apk
 *.aar
+# The Caysn printer SDK is a supplied library, not a build output: keep it in the repository.
+!app/libs/autoreplyprint.aar
 *.ap_
 *.aab
 

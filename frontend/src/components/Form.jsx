@@ -32,7 +32,8 @@ function withFacility(fields, me, { scope, facilityOptional, editing }) {
 const startValue = ([k, x]) => (x.default !== undefined ? [[k, x.default]] : x.type === 'date' && x.required && TODAY.has(k) ? [[k, today()]] : []);
 
 /** `aside(values, set)` adds live content below the fields, such as a settlement preview. `stacked` gives one column and a full-width button. */
-export function Form({ fields: given, initial, onSubmit, onCancel, submit = 'Save', scope, facilityOptional, editing, kind = 'primary', children, aside, stacked }) {
+/** `derive(values, changed)` returns values to change along with the one just edited (for example, capping a number when a choice changes). */
+export function Form({ fields: given, initial, onSubmit, onCancel, submit = 'Save', scope, facilityOptional, editing, kind = 'primary', children, aside, stacked, derive }) {
   const { me } = useSession();
   const fields = useMemo(() => withFacility(given, me, { scope, facilityOptional, editing }), [given]);
   const [values, setValues] = useState(() => ({ ...(editing ? {} : Object.fromEntries(Object.entries(fields).flatMap(startValue))), ...initial }));
@@ -40,7 +41,7 @@ export function Form({ fields: given, initial, onSubmit, onCancel, submit = 'Sav
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const id = useId(); const form = useRef(null);
-  const set = (k, v) => { setValues((s) => ({ ...s, [k]: v })); if (errors[k]) setErrors(({ [k]: _, ...rest }) => rest); };
+  const set = (k, v) => { setValues((s) => { const next = { ...s, [k]: v }; return derive ? { ...next, ...derive(next, k) } : next; }); if (errors[k]) setErrors(({ [k]: _, ...rest }) => rest); };
   // Mobile and email are checked as soon as the person leaves the box, not only on Save.
   const check = (k) => { const x = fields[k]; if (!['phone', 'email'].includes(x.type) || values[k] == null || values[k] === '') return; const found = validate({ [k]: x }, { [k]: values[k] }, { partial: true }).errors[k]; if (found) setErrors((s) => ({ ...s, [k]: found })); };
   const show = (e) => { setErrors(e); requestAnimationFrame(() => form.current?.querySelector('[aria-invalid=true]')?.focus()); };

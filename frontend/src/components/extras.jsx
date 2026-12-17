@@ -1,17 +1,34 @@
 // Small per-module additions to the shared record panel and workflow forms.
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Download, FileText, Phone, Settings } from 'lucide-react';
+import { Building2, Check, Download, FileDown, FileText, Phone, Settings, Users } from 'lucide-react';
 import { api, download, useApi } from '../lib/api.js';
+import { isNative } from '../lib/native.js';
 import { date, dateTime, humanize, money, monthName } from '../lib/format.js';
 import { useSession } from '../lib/session.jsx';
 import { toast } from '../lib/toast.js';
 import { Bars } from './bars.jsx';
-import { Badge, Button, Load, Note, PlainTable, Status, cx } from './ui.jsx';
+import { Badge, Button, Dialog, Load, Note, PlainTable, Status, cx } from './ui.jsx';
+import { PrintPassButton } from './Printer.jsx';
+import { BuildingSetup } from './BuildingSetup.jsx';
+import { FacilityStaffDialog } from './FacilityStaff.jsx';
 
 const Pdf = ({ path, children }) => <Button icon={FileText} onClick={() => download(path, { view: true })}>{children}</Button>;
 export const Qr = ({ text, className = 'size-44' }) => <img src={`/api/qr?text=${encodeURIComponent(text)}`} alt={`QR code ${text}`} className={cx('rounded-lg bg-white p-2', className)} />;
-const Pass = ({ row, children }) => (row.pass_code ? <div className="flex flex-wrap items-center gap-5 rounded-xl bg-brand-wash p-4"><Qr text={row.pass_code} className="size-36" /><div><p className="text-sm text-soft">{children}</p><p className="num text-2xl font-semibold tracking-wide">{row.pass_code}</p></div></div> : null);
+const Pass = ({ row, children, print }) => (row.pass_code ? <div className="flex flex-wrap items-center gap-5 rounded-xl bg-brand-wash p-4"><Qr text={row.pass_code} className="size-36" /><div><p className="text-sm text-soft">{children}</p><p className="num text-2xl font-semibold tracking-wide">{row.pass_code}</p>{print && <PrintPassButton pass={print} id={row.id} small className="mt-3" />}</div></div> : null);
+const PRINTABLE = ['approved', 'expected', 'waiting', 'inside'];
+
+export function VisitorPass({ id, code, name, onClose }) {
+  return (
+    <Dialog title="Visitor pass" sub={name} onClose={onClose} footer={<><Button onClick={onClose}>Done</Button>{!isNative() && <Button icon={FileDown} onClick={() => download(`/visitors/${id}/pass.pdf`)}>Save PDF</Button>}<PrintPassButton pass="visitors" id={id} kind="primary" /></>}>
+      <div className="grid place-items-center gap-2 pb-2 text-center">
+        <Qr text={code} className="size-56 ring-1 ring-line" />
+        <p className="num mt-1 text-2xl font-bold tracking-[0.12em]">{code}</p>
+        <p className="max-w-xs text-sm text-soft">Print the pass or let the visitor take a photo of it. Scan this code at the gate when they leave.</p>
+      </div>
+    </Dialog>
+  );
+}
 
 const line = (label, value, strong) => <div className={cx('flex justify-between gap-4 py-1.5', strong && 'border-t border-line pt-2.5 font-semibold')}><span className={strong ? '' : 'text-soft'}>{label}</span><span className="num">{value}</span></div>;
 export const SettlementLines = ({ s }) => (
@@ -77,13 +94,14 @@ export const EXTRAS = {
   assets: Repairs,
   payments: ({ row }) => <Pdf path={`/payments/${row.id}/pdf`}>View receipt</Pdf>,
   allotments: Settlement, emergencies: Responder, notices: Receipts, surveys: SurveyResults,
-  leaves: ({ row }) => <Pass row={row}>Show this pass at the gate</Pass>,
-  visitors: ({ row }) => <Pass row={row}>Share this pass with your visitor</Pass>,
+  leaves: ({ row }) => { const { client } = useSession(); return client ? <Pass row={row}>Show this pass at the gate</Pass> : ['approved', 'out'].includes(row.status) && <PrintPassButton pass="leaves" id={row.id}>Print leave pass</PrintPassButton>; },
+  visitors: ({ row }) => { const { client } = useSession(); return client ? <Pass row={row}>Share this pass with your visitor</Pass> : <Pass row={row} print={PRINTABLE.includes(row.status) && 'visitors'}>Visitor pass. Scan it at the gate when they leave</Pass>; },
+  breaks: ({ row }) => { const { client } = useSession(); return <Pass row={row} print={!client && row.status === 'out' && 'breaks'}>{client ? 'Break pass' : 'Break pass. Scan it at the gate when they are back'}</Pass>; },
   guest_bookings: ({ row }) => <Pass row={row}>Show this code at check-in</Pass>,
   parcels: ({ row }) => (row.pass_code ? <div className="rounded-xl bg-brand-wash p-4"><p className="text-sm text-soft">Tell the guard this code to collect your parcel</p><p className="num mt-1 text-3xl font-semibold tracking-[0.2em]">{row.pass_code}</p></div> : null),
   residents: ({ row }) => { const { client } = useSession(); return client ? null : <Button as={Link} to={`/residents/${row.id}`} kind="primary">Open full profile</Button>; },
   roll_calls: ({ row }) => <Button as={Link} to={`/attendance?call=${row.id}`} kind="primary">Open attendance sheet</Button>,
-  facilities: ({ row }) => { const { can, client } = useSession(); return !client && can('facilities', 'edit') ? <Button as={Link} icon={Settings} to={`/settings?scope=${row.id}`}>Facility settings</Button> : null; },
+  facilities: ({ row }) => { const { can, client } = useSession(); const [build, setBuild] = useState(false); const [staff, setStaff] = useState(false); return !client && can('facilities', 'edit') ? <div className="flex flex-wrap gap-2">{can('facilities', 'create') && row.status === 'active' && <Button kind="primary" icon={Building2} onClick={() => setBuild(true)}>{row.beds ? 'Add blocks and rooms' : 'Set up blocks and rooms'}</Button>}{can('users', 'edit') && <Button icon={Users} onClick={() => setStaff(true)}>Assign staff</Button>}<Button as={Link} icon={Settings} to={`/settings?scope=${row.id}`}>Facility settings</Button>{build && <BuildingSetup facility={row} onClose={() => setBuild(false)} />}{staff && <FacilityStaffDialog facility={row} onClose={() => setStaff(false)} />}</div> : null; },
   discipline: ({ row }) => (row.suggested ? <Note tone="info" title={`${row.previous} earlier ${row.previous === 1 ? 'case' : 'cases'}`}>Suggested next step: {humanize(row.suggested).toLowerCase()}</Note> : null),
   roles: ({ row }) => { const { modules } = useSession(); return <ul className="divide-y divide-line rounded-xl border border-line">{Object.entries(row.permissions ?? {}).map(([m, acts]) => <li key={m} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2"><span>{modules[m] ?? m}</span><span className="flex flex-wrap gap-1">{acts.map((a) => <Badge key={a}>{humanize(a)}</Badge>)}</span></li>)}</ul>; },
   meter_readings: ({ row }) => (row.shares?.length ? <div className="rounded-xl border border-line"><PlainTable columns={[{ key: 'name', label: 'Resident' }, { key: 'days', label: 'Days', right: true }, { key: 'amount', label: 'Share', right: true, show: (s) => money(s.amount) }]} rows={row.shares} /></div> : null),

@@ -39,6 +39,11 @@
     <!-- App check-in inside the hostel's geofence -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Caysn thermal printer: paired Bluetooth printers (Android 12+ asks for Nearby devices) and USB printers.
+         The printer SDK adds BLUETOOTH and BLUETOOTH_ADMIN for older Android versions. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth" android:required="false" />
+    <uses-feature android:name="android.hardware.usb.host" android:required="false" />
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.location.gps" android:required="false" />
 </manifest>

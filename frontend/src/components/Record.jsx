@@ -1,15 +1,15 @@
 // Details, workflow buttons and history for any record.
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { History, Pencil, Trash2 } from 'lucide-react';
+import { Clock, History, Pencil, Trash2 } from 'lucide-react';
 import { isVisible } from '../../../shared/fields.js';
-import { api, useAct, useApi } from '../lib/api.js';
+import { api, facility, useAct, useApi } from '../lib/api.js';
 import { dateTime, label } from '../lib/format.js';
 import { navFor, sectionOf } from '../lib/nav.js';
 import { useSession } from '../lib/session.jsx';
 import { toast } from '../lib/toast.js';
 import { FormDialog } from './Form.jsx';
-import { ACTION_SETUP, EXTRAS } from './extras.jsx';
+import { ACTION_SETUP, EXTRAS, VisitorPass } from './extras.jsx';
 import { FileThumb } from './inputs.jsx';
 import { Avatar, Button, Confirm, Dialog, IconTile, Load, Status, cx } from './ui.jsx';
 import { Value } from './Value.jsx';
@@ -23,9 +23,9 @@ const SecretDialog = ({ secret, onClose }) => <Dialog title="Copy this key now" 
 /** Runs a workflow step: a form, a confirmation, or straight away. */
 export function useActions(resource, row, onDone) {
   const { meta } = useSession(); const navigate = useNavigate();
-  const [open, setOpen] = useState(null); const [secret, setSecret] = useState(null);
+  const [open, setOpen] = useState(null); const [secret, setSecret] = useState(null); const [pass, setPass] = useState(null);
   const actions = meta[resource]?.actions ?? {};
-  const finish = (data) => { setOpen(null); if (data?.secret) setSecret(data.secret); if (data?.link) navigate(data.link); onDone?.(data); };
+  const finish = (data) => { setOpen(null); if (data?.secret) setSecret(data.secret); if (data?.pass) setPass(data.pass); if (data?.link) navigate(data.link); onDone?.(data); };
   const run = useAct(({ name, data }) => api.post(`/r/${resource}/${row.id}/${name}`, data ?? {}), { onDone: finish });
   const start = (name) => { const a = actions[name]; if (Object.keys(a.fields ?? {}).length || a.confirm) setOpen(name); else run.mutate({ name }); };
   const a = open && actions[open]; const setup = open ? ACTION_SETUP[`${resource}.${open}`]?.(row, a) ?? {} : {};
@@ -38,12 +38,19 @@ export function useActions(resource, row, onDone) {
       )}
       {a && !Object.keys(a.fields ?? {}).length && <Confirm title={a.label} text={typeof a.confirm === 'string' ? a.confirm : 'Do you want to continue?'} confirm={a.label} danger={a.tone === 'danger'} busy={run.isPending} onConfirm={() => run.mutate({ name: open })} onClose={() => setOpen(null)} />}
       {secret && <SecretDialog secret={secret} onClose={() => setSecret(null)} />}
+      {pass && <VisitorPass id={row.id} code={pass} name={row.name} onClose={() => setPass(null)} />}
     </>
   );
   const list = (row?._actions ?? []).filter((k) => actions[k]);
   const buttons = (props) => list.map((k) => <Button key={k} kind={BUTTON[actions[k].tone] ?? 'plain'} busy={run.isPending && run.variables?.name === k} disabled={run.isPending} onClick={() => start(k)} {...props}>{actions[k].label}</Button>);
-  return { list, buttons, dialog, start };
+  // Steps that fit the status but not the time (gate closed, visiting hours, a pass's window): the reason, in place of a button.
+  const blocked = Object.entries(row?._blocked ?? {}).filter(([k]) => actions[k]);
+  const waits = (only) => blocked.filter(([k]) => !only || only.includes(k)).map(([k, why]) => <BlockedStep key={k} label={actions[k].label} why={why} />);
+  return { list, buttons, dialog, start, blocked, waits };
 }
+
+/** A step that cannot be done right now, with the reason. Not a button, so it cannot be pressed. */
+export const BlockedStep = ({ label: text, why }) => <span title={`${text}: ${why}`} className="inline-flex w-max max-w-56 items-center gap-1.5 rounded-xl bg-warn-wash px-3 py-1.5 text-left text-sm leading-tight font-medium whitespace-normal text-warn"><Clock className="size-4 shrink-0" aria-hidden /><span><span className="sr-only">{text} not available: </span>{why}</span></span>;
 
 export const Timeline = ({ path }) => (
   <Load query={useApi(path)}>{(rows) => (rows.length ? (
@@ -99,9 +106,13 @@ export function CreateDialog({ resource, initial, onClose, onCreated, extra, fie
 export function RecordDrawer({ resource, id, onClose, onDeleted = onClose }) {
   const session = useSession(); const meta = session.meta[resource]; const query = useApi(`/r/${resource}/${id}`, { placeholderData: undefined }); const row = query.data; const SectionIcon = sectionOf(navFor(session), `/r/${resource}`)?.icon;
   const [mode, setMode] = useState(null); const acts = useActions(resource, row ?? {}, () => {}); const Extra = EXTRAS[resource];
-  const remove = useAct(() => api.del(`/r/${resource}/${id}`), { onDone: () => { toast(`${meta.title} deleted`); setMode(null); onDeleted(); } });
-  const footer = row && (acts.list.length > 0 || row._edit || row._delete) && (
-    <>{row._delete && <Button kind="danger" icon={Trash2} aria-label="Delete" title="Delete" onClick={() => setMode('delete')} />}{row._edit && Object.keys(formFields(meta, true)).length > 0 && <Button icon={Pencil} onClick={() => setMode('edit')}>Edit</Button>}{acts.buttons()}</>
+  const remove = useAct(() => api.del(`/r/${resource}/${id}`), { onDone: () => {
+    // A deleted facility can no longer be the one being viewed.
+    if (resource === 'facilities' && facility.get() === String(id)) facility.set('');
+    toast(`${meta.title} deleted`); setMode(null); onDeleted();
+  } });
+  const footer = row && (acts.list.length > 0 || acts.blocked.length > 0 || row._edit || row._delete) && (
+    <>{acts.waits()}{row._delete && <Button kind="danger" icon={Trash2} aria-label="Delete" title="Delete" onClick={() => setMode('delete')} />}{row._edit && Object.keys(formFields(meta, true)).length > 0 && <Button icon={Pencil} onClick={() => setMode('edit')}>Edit</Button>}{acts.buttons()}</>
   );
   return (
     <Dialog side title={<span className="flex items-center gap-3">{row?.photo ? <Avatar photo={row.photo} name={row._label} size="size-11" /> : SectionIcon && <IconTile icon={SectionIcon} />}<span className="min-w-0">{row?._label ?? meta.title}</span></span>} sub={row?.status ? <span className="mt-1 flex flex-wrap items-center gap-2"><Status value={row.status} text={label(meta.fields.status, row.status)} /><span>{meta.title}</span></span> : meta.title} onClose={onClose} footer={footer}>
@@ -114,7 +125,7 @@ export function RecordDrawer({ resource, id, onClose, onDeleted = onClose }) {
       )}</Load>
       {acts.dialog}
       {mode === 'edit' && <EditDialog resource={resource} row={row} onClose={() => setMode(null)} />}
-      {mode === 'delete' && <Confirm danger title={`Delete this ${meta.title.toLowerCase()}?`} text="This cannot be undone. The deletion is recorded in the audit log." confirm="Delete" busy={remove.isPending} onConfirm={() => remove.mutate()} onClose={() => setMode(null)} />}
+      {mode === 'delete' && <Confirm danger title={`Delete this ${meta.title.toLowerCase()}?`} text={meta.deleteNote ?? 'This cannot be undone. The deletion is recorded in the audit log.'} confirm="Delete" busy={remove.isPending} onConfirm={() => remove.mutate()} onClose={() => setMode(null)} />}
     </Dialog>
   );
 }

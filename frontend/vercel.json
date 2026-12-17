@@ -1,6 +1,39 @@
 {
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://hostel-manage-api.vercel.app/api/:path*" },
-    { "source": "/((?!api/|assets/|models/).*)", "destination": "/index.html" }
+    {
+      "source": "/api/:path*",
+      "destination": "https://hostel-manage-api.vercel.app/api/:path*"
+    },
+    {
+      "source": "/((?!api/|assets/|models/).*)",
+      "destination": "/index.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), geolocation=(self), microphone=(), bluetooth=(self)"
+        }
+      ]
+    }
   ]
 }

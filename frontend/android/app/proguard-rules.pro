@@ -19,3 +19,12 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Caysn AutoReplyPrint SDK (thermal printer). JNA finds its classes, methods and callbacks by reflection.
+-keep class com.sun.jna.** { *; }
+-keep class * implements com.sun.jna.** { *; }
+-keep class com.caysn.autoreplyprint.** { *; }
+-keep class com.lvrenyang.** { *; }
+-dontwarn java.awt.**
+-dontwarn com.sun.jna.**
+-dontwarn com.lvrenyang.**

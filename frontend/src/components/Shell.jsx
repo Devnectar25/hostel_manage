@@ -87,7 +87,7 @@ export function AccountMenu({ to = '/account' }) {
   const { me, signOut } = useSession();
   return (
     <><span aria-hidden className="mx-1 h-8 w-px shrink-0 bg-line max-lg:hidden" /><Menu label="Your account" button={(p) => <button type="button" {...p} className="press flex shrink-0 items-center gap-2.5 rounded-full lg:rounded-xl lg:py-1 lg:pr-2 lg:pl-1 lg:hover:bg-sunken"><span className="block rounded-full ring-2 ring-brand/35 ring-offset-2 ring-offset-surface"><Avatar name={me.user.name} photo={me.user.photo} size="size-9" /></span><span className="min-w-0 text-left max-lg:hidden"><span className="block max-w-36 truncate text-[14.5px] leading-tight font-semibold text-ink">{me.user.name.split(' ')[0]}</span><span className="mt-0.5 block max-w-36 truncate text-xs text-soft">{me.role || humanize(me.portal)}</span></span><ChevronDown className="size-4 text-soft max-lg:hidden" aria-hidden /></button>}>
-      <div className="px-3 pt-1.5 pb-2.5"><p className="font-semibold">{me.user.name}</p><p className="text-sm text-soft">{me.role || (me.portal === 'platform' ? 'Platform owner' : me.portal === 'parent' ? 'Parent' : 'Resident')}</p></div>
+      <div className="px-3 pt-1.5 pb-2.5"><p className="font-semibold">{me.user.name}</p><p className="text-sm text-soft">{me.role || (me.portal === 'platform' ? me.platform?.label ?? 'Super admin' : me.portal === 'parent' ? 'Parent' : 'Resident')}</p></div>
       <div className="mx-1 mb-1"><ThemeSwitch /></div>
       <MenuItem as={Link} to={to} icon={UserRound}>Account and security</MenuItem>
       {isNative() && <MenuItem icon={Smartphone} onClick={openSetup}>App permissions</MenuItem>}
@@ -98,11 +98,11 @@ export function AccountMenu({ to = '/account' }) {
 
 function FacilityPicker() {
   const { me, facilityId, setFacility } = useSession();
-  const tile = <span aria-hidden className="grid size-7 shrink-0 place-items-center rounded-lg bg-brand-wash text-brand-text"><Building2 className="size-4" /></span>;
-  if (me.facilities.length < 2) return me.facilities[0] ? <span className="hidden min-w-0 items-center gap-2.5 text-[15px] font-semibold text-ink sm:flex">{tile}<span className="truncate">{me.facilities[0].name}</span></span> : null;
+  const tile = <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-wash text-brand-text"><Building2 className="size-[18px]" /></span>;
+  if (me.facilities.length < 2) return me.facilities[0] ? <span className="hidden min-w-0 items-center gap-3 text-base font-semibold text-ink sm:flex">{tile}<span className="truncate">{me.facilities[0].name}</span></span> : null;
   const current = me.facilities.find((x) => String(x.id) === facilityId);
   return (
-    <Menu label="Choose facility" align="left" className="min-w-0" button={(p) => <button type="button" {...p} className="press flex h-10 max-w-full items-center gap-2.5 rounded-xl border border-line bg-surface pr-2.5 pl-1.5 text-[15px] font-semibold text-ink shadow-[0_1px_2px_rgb(23_43_60/0.04)] hover:border-line-strong sm:max-w-72">{tile}<span className="truncate">{current?.name ?? 'All facilities'}</span><ChevronDown className="ml-0.5 size-4 shrink-0 text-soft" aria-hidden /></button>}>
+    <Menu label="Choose facility" align="left" className="min-w-0" button={(p) => <button type="button" {...p} className="press flex h-11 max-w-full items-center gap-3 rounded-xl border border-line bg-surface pr-3 pl-1.5 text-base font-semibold text-ink shadow-[0_1px_2px_rgb(23_43_60/0.04)] hover:border-line-strong sm:max-w-80">{tile}<span className="truncate">{current?.name ?? 'All facilities'}</span><ChevronDown className="ml-0.5 size-[18px] shrink-0 text-soft" aria-hidden /></button>}>
       <MenuItem active={!current} onClick={() => setFacility('')}>All facilities</MenuItem>
       {me.facilities.map((x) => <MenuItem key={x.id} active={x === current} onClick={() => setFacility(x.id)}>{x.name}</MenuItem>)}
     </Menu>
