@@ -55,8 +55,11 @@ function RulesOtp({ stay }) {
 }
 
 /** Extra content or starting values for workflow forms, keyed by resource.action. */
+/** `data` answers a step from the record itself, so it runs without showing its form. */
 export const ACTION_SETUP = {
+  'enquiries.convert': (row) => ({ data: row.gender ? { gender: row.gender } : undefined }),
   'allotments.checkout': (row) => ({ initial: { items: (row.in_items ?? []).map((i) => ({ item: i.item, qty: i.qty, condition: i.condition })) }, aside: (values) => <SettlementPreview stay={row.id} values={values} /> }),
+  'allotments.transfer': (row, a) => ({ fields: { ...a.fields, bed_id: { ...a.fields.bed_id, params: { ...a.fields.bed_id.params, resident: row.resident_id } } } }),
   'allotments.accept_rules': (row) => ({ before: <RulesOtp stay={row.id} /> }),
   'emergencies.steps': (row, a) => ({ fields: { done: { ...a.fields.done, checklist: (row.steps ?? []).map((s) => ({ value: s.text, label: s.text })) } }, initial: { done: (row.steps ?? []).filter((s) => s.done).map((s) => s.text) } }),
   'laundry_orders.pickup': () => ({ initial: { items: [{ qty: 1 }] } }),

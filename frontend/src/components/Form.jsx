@@ -29,6 +29,10 @@ function withFacility(fields, me, { scope, facilityOptional, editing }) {
   const options = me.facilities.map((x) => ({ value: String(x.id), label: x.name }));
   return { facility_id: f.select('Facility', options, { required: !all, ...(all ? { help: 'Leave empty to apply to every facility' } : {}) }), ...fields };
 }
+/** `with` fits a picker to other choices in the form, such as beds to the chosen resident: { name in the request: field }.
+ * With `first`, the picker waits for that choice and says so, and is cleared when it changes. */
+const fitted = (x, values) => { const by = Object.entries(x.with ?? {}).filter(([, k]) => values[k]); return x.with ? { ...x, params: { ...x.params, ...Object.fromEntries(by.map(([name, k]) => [name, values[k]])) }, none: by.length ? x.none : undefined, first: by.length ? undefined : x.first } : x; };
+const waitsFor = (x, k) => Boolean(x.first) && Object.values(x.with ?? {}).includes(k);
 const startValue = ([k, x]) => (x.default !== undefined ? [[k, x.default]] : x.type === 'date' && x.required && TODAY.has(k) ? [[k, today()]] : []);
 
 /** `aside(values, set)` adds live content below the fields, such as a settlement preview. `stacked` gives one column and a full-width button. */
@@ -41,7 +45,10 @@ export function Form({ fields: given, initial, onSubmit, onCancel, submit = 'Sav
   const [problem, setProblem] = useState(null);
   const [busy, setBusy] = useState(false);
   const id = useId(); const form = useRef(null);
-  const set = (k, v) => { setValues((s) => { const next = { ...s, [k]: v }; return derive ? { ...next, ...derive(next, k) } : next; }); if (errors[k]) setErrors(({ [k]: _, ...rest }) => rest); };
+  const set = (k, v) => {
+    const stale = v === values[k] ? [] : Object.keys(fields).filter((n) => waitsFor(fields[n], k)); const blank = Object.fromEntries(stale.map((n) => [n, null]));
+    setValues((s) => { const next = { ...s, ...blank, [k]: v }; return derive ? { ...next, ...derive(next, k) } : next; }); setErrors((e) => ([k, ...stale].some((n) => e[n]) ? Object.fromEntries(Object.entries(e).filter(([n]) => n !== k && !stale.includes(n))) : e));
+  };
   // Mobile and email are checked as soon as the person leaves the box, not only on Save.
   const check = (k) => { const x = fields[k]; if (!['phone', 'email'].includes(x.type) || values[k] == null || values[k] === '') return; const found = validate({ [k]: x }, { [k]: values[k] }, { partial: true }).errors[k]; if (found) setErrors((s) => ({ ...s, [k]: found })); };
   const show = (e) => { setErrors(e); requestAnimationFrame(() => form.current?.querySelector('[aria-invalid=true]')?.focus()); };
@@ -67,7 +74,7 @@ export function Form({ fields: given, initial, onSubmit, onCancel, submit = 'Sav
       <div className={cx('grid gap-4', !stacked && 'sm:grid-cols-2')}>
         {Object.entries(fields).filter(([, x]) => isVisible(x, values)).map(([k, x]) => (
           <Field key={k} id={`${id}-${k}`} def={x} error={errors[k]} required={isRequired(x, values)}>
-            <Input id={`${id}-${k}`} name={k} def={x} value={values[k]} error={errors[k]} onChange={(v) => set(k, v)} onBlur={() => check(k)} facility={values.facility_id} />
+            <Input id={`${id}-${k}`} name={k} def={fitted(x, values)} value={values[k]} error={errors[k]} onChange={(v) => set(k, v)} onBlur={() => check(k)} facility={values.facility_id} />
           </Field>
         ))}
       </div>

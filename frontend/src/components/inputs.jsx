@@ -48,11 +48,11 @@ export function RefInput({ def, value, onChange, multiple, facility, inputProps 
   useEffect(() => { const t = setTimeout(() => setTerm(q), 200); return () => clearTimeout(t); }, [q]);
   const picked = multiple ? value ?? [] : value ? [value] : [];
   const chosen = useApi(picked.length > 0 && `/options/${def.ref}?ids=${picked.join(',')}`);
-  const found = useApi(open && `/options/${def.ref}${qs({ ...def.params, q: term, facility })}`);
+  const found = useApi(open && !def.first && `/options/${def.ref}${qs({ ...def.params, q: term, facility })}`, def.with && { placeholderData: undefined }); // never the list of an earlier choice
   for (const o of [...(chosen.data ?? []), ...(found.data ?? [])]) names.current[o.value] = o.label;
   const name = (id) => names.current[id] ?? '…';
   const offline = found.error?.status === 0 && def.ref === 'residents' ? residentDirectory().filter((o) => o.label.toLowerCase().includes(q.toLowerCase())).slice(0, 50) : null;
-  const rows = (offline ?? found.data ?? []).filter((o) => !multiple || !picked.includes(o.value)).sort((x, y) => Boolean(x.why) - Boolean(y.why)); // ones that can be picked first
+  const rows = (def.first ? [] : offline ?? found.data ?? []).filter((o) => !multiple || !picked.includes(o.value)).sort((x, y) => Boolean(x.why) - Boolean(y.why)); // ones that can be picked first
   useEffect(() => { if (open) list.current?.scrollIntoView({ block: 'nearest' }); }, [open, rows.length]);
   const pick = (o) => {
     if (o.why) return; // not available now (the reason is shown in the list)
@@ -84,7 +84,7 @@ export function RefInput({ def, value, onChange, multiple, facility, inputProps 
       {open && (
         <ul ref={list} id={listId} role="listbox" aria-label={def.label} className="absolute z-40 mt-1 max-h-60 w-full overflow-y-auto rounded-xl border border-line bg-raised p-1 shadow-pop">
           {rows.map((o, i) => <li key={o.value} role="option" aria-selected={i === at} aria-disabled={o.why ? true : undefined} onMouseDown={(e) => e.preventDefault()} onClick={() => pick(o)} onMouseEnter={() => setAt(i)} className={cx('rounded-lg px-3 py-2 text-[15px]', o.why ? 'cursor-not-allowed' : 'cursor-pointer', i === at && 'bg-sunken')}>{o.why ? <><span className="block truncate text-faint">{o.label}</span><span className="block text-xs text-warn">{o.why}</span></> : o.label}</li>)}
-          {!rows.length && <li className="px-3 py-2 text-soft">{found.isFetching ? 'Searching…' : found.isError ? found.error.message : 'No matches'}</li>}
+          {!rows.length && <li className="px-3 py-2 text-soft">{def.first ? def.first : found.isFetching ? 'Searching…' : found.isError ? found.error.message : (!term && def.none) || 'No matches'}</li>}
         </ul>
       )}
     </div>
@@ -290,7 +290,7 @@ export function Input({ def, name, value, onChange, onBlur, error, id, label, fa
     case 'date': return text('date');
     case 'datetime': return text('datetime-local', { value: toLocalInput(value), onChange: (e) => onChange(fromLocalInput(e.target.value)) });
     case 'time': return text('time');
-    case 'phone': return text('tel', { inputMode: 'numeric', autoComplete: 'off', placeholder: '10-digit mobile', onChange: (e) => onChange(phoneInput(e.target.value)) });
+    case 'phone': return text('tel', { inputMode: 'numeric', autoComplete: 'off', placeholder: '10-digit mobile', onChange: (e) => onChange(phoneInput(e.target.value, value)) });
     case 'email': return text('email', { maxLength: 254, autoComplete: 'off', onChange: (e) => onChange(e.target.value.replace(/\s/g, '')) });
     case 'password': return text('password', { autoComplete: def.autoComplete ?? 'new-password' });
     case 'color': return <div className="flex gap-2"><input type="color" aria-label={`${def.label} picker`} className="h-[2.625rem] w-14 shrink-0 rounded-lg border border-line-strong bg-surface p-1" value={/^#[0-9a-f]{6}$/i.test(value ?? '') ? value : '#1557c7'} onChange={(e) => onChange(e.target.value)} />{text('text', { placeholder: '#1557c7' })}</div>;

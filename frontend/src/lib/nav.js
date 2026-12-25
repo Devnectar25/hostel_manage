@@ -12,7 +12,7 @@ export const GROUPS = [
   { title: 'Residents', items: [
     { label: 'Residents', icon: Users, tabs: [r('residents', 'Residents'), r('enquiries', 'Enquiries'), r('waitlist', 'Waiting list'), r('bookings', 'Bookings'), r('allotments', 'Stays')] },
     { label: 'Occupancy', icon: BedDouble, tabs: [page('/occupancy', 'Bed map', 'occupancy'), page('/occupancy/summary', 'Summary', 'occupancy'), page('/occupancy/search', 'Find a bed', 'occupancy')] },
-    { label: 'Attendance', icon: CalendarCheck, tabs: [page('/attendance', 'Roll call', 'attendance', 'approve'), page('/attendance/month', 'Monthly view', 'attendance', 'approve'), r('roll_calls', 'All roll calls'), r('attendance', 'Records'), page('/attendance/faces', 'Face ID', 'attendance'), r('devices', 'Devices')], needs: ['attendance', 'approve'] },
+    { label: 'Attendance', icon: CalendarCheck, tabs: [page('/attendance', 'Roll call', 'attendance', 'approve'), page('/attendance/month', 'Monthly view', 'attendance', 'approve'), r('roll_calls', 'All roll calls'), r('attendance', 'Records'), page('/attendance/faces', 'Face ID', 'attendance'), page('/attendance/device', 'Connect device', 'attendance', 'approve'), r('devices', 'Devices')], needs: ['attendance', 'approve'] },
     { label: 'Leave', icon: Luggage, tabs: [r('leaves', 'Leave')] },
     { label: 'Breaks', icon: Coffee, tabs: [r('breaks', 'Breaks')] },
     { label: 'Discipline', icon: Scale, tabs: [r('discipline', 'Cases')] },
