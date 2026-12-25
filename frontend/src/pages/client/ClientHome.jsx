@@ -4,6 +4,7 @@ import { ArrowRight, CalendarCheck, DoorOpen, LogIn, LogOut, ScanFace, ChevronRi
 import { HostelScene } from '../../components/HostelScene.jsx';
 import { Qr } from '../../components/extras.jsx';
 import { CameraDialog } from '../../components/inputs.jsx';
+import { DeviceGate } from '../../components/DeviceGate.jsx';
 import { FaceCheckIn } from '../../components/FaceCheckIn.jsx';
 import { preloadFace } from '../../lib/face.js';
 import { Button, Card, Dialog, IconTile, Load, Note, RoomTag, cx } from '../../components/ui.jsx';
@@ -15,16 +16,19 @@ import { Dishes } from '../Food.jsx';
 import { AppIcon, useClient, useMenu } from './ClientShell.jsx';
 
 /** Marks attendance from inside the hostel: location, and a live face check or a selfie if the hostel asks for one. */
-function CheckIn({ call, selfie, face, faceRegistered }) {
+function CheckIn({ call, selfie, face, faceRegistered, devices }) {
   const [camera, setCamera] = useState(false); const [faceCheck, setFaceCheck] = useState(false);
+  if ((face || selfie) && devices.length) return <Note title={`${call.name} is open`}>Scan your face at the hostel’s face device to be marked present.</Note>;
   if (face && !faceRegistered) return <Note title={`${call.name} is open`}>Your face is not registered for check-in yet. Ask the warden to register it, or to mark you present.</Note>;
   const go = useAct(async (photo) => { const p = await position(10_000); if (!p) throw new Error('Allow location access to check in'); const id = photo && (await upload(photo)).id; return api.post('/attendance/check-in', { ...p, selfie: id }); }, {});
   return <Note title={`${call.name} is open`} action={<Button kind="primary" icon={MapPin} busy={go.isPending} onClick={() => (face ? setFaceCheck(true) : selfie ? setCamera(true) : go.mutate())}>I am here</Button>}>Mark yourself present while you are in the hostel.{faceCheck && <FaceCheckIn onClose={() => setFaceCheck(false)} />}{camera && <CameraDialog front title="Take a selfie to check in" onClose={() => setCamera(false)} onPhoto={(f) => { setCamera(false); go.mutate(f); }} />}</Note>;
 }
 
-/** The resident checks out of or back into the hostel by themselves: face check and location, no guard needed. */
-function GateCard({ gate, registered, enabled }) {
-  useEffect(() => { if (!enabled || !registered) return undefined; const t = setTimeout(preloadFace, 1500); return () => clearTimeout(t); }, [enabled, registered]);
+/** The resident checks out of or back into the hostel by themselves: at the hostel's face device, or with a face check and location here. */
+function GateCard({ gate, registered, enabled, devices }) {
+  const device = devices.length > 0;
+  useEffect(() => { if (device || !enabled || !registered) return undefined; const t = setTimeout(preloadFace, 1500); return () => clearTimeout(t); }, [device, enabled, registered]);
+  const [camera, setCamera] = useState(false); const own = enabled && registered;
   const [going, setGoing] = useState(null); // fixed when opened, so the dialog does not flip once the entry is saved
   const text = gate.inside ? 'Inside the hostel' : 'Out of the hostel';
   const since = gate.since ? `Since ${dateTime(gate.since)}` : 'No entries yet';
@@ -33,10 +37,11 @@ function GateCard({ gate, registered, enabled }) {
       <div className="flex items-center gap-3.5 p-4">
         <span className={cx('relative grid size-12 shrink-0 place-items-center rounded-2xl', gate.inside ? 'bg-good-wash text-good' : 'bg-warn-wash text-warn')}><DoorOpen className="size-6" aria-hidden /><span aria-hidden className={cx('absolute -top-0.5 -right-0.5 size-3 rounded-full ring-2 ring-surface', gate.inside ? 'bg-good' : 'bg-warn')} /></span>
         <div className="min-w-0 flex-1"><h2 className="truncate text-[15px] font-semibold">{text}</h2><p className="truncate text-sm text-soft">{since}</p></div>
-        {enabled && registered && <Button kind="primary" onClick={() => setGoing(gate.inside ? 'out' : 'in')} className="max-sm:h-10 max-sm:px-3.5 max-sm:text-sm">{(() => { const I = gate.inside ? LogOut : LogIn; return <I className="size-4 shrink-0 max-[380px]:hidden" aria-hidden />; })()}{gate.inside ? 'Check out' : 'Check in'}</Button>}
+        {(device || own) && <Button kind="primary" onClick={() => { setCamera(!device); setGoing(gate.inside ? 'out' : 'in'); }} className="max-sm:h-10 max-sm:px-3.5 max-sm:text-sm">{(() => { const I = gate.inside ? LogOut : LogIn; return <I className="size-4 shrink-0 max-[380px]:hidden" aria-hidden />; })()}{gate.inside ? 'Check out' : 'Check in'}</Button>}
       </div>
-      <p className="flex items-center gap-2 border-t border-line bg-sunken/50 px-4 py-2.5 text-[13px] text-soft"><ScanFace className="size-4 shrink-0" aria-hidden />{!enabled ? 'Face check-in is not turned on for your hostel yet. Check in and out with the guard.' : registered ? 'Uses a quick face check and your location at the hostel.' : 'Ask the warden to register your face to check in and out from here.'}</p>
-      {going && <FaceCheckIn title={going === 'out' ? 'Check out with your face' : 'Check in with your face'} failed={going === 'out' ? 'Not checked out' : 'Not checked in'} doing={going === 'out' ? 'check out' : 'check in'} send={(p, id) => api.post('/gate/self', { ...p, direction: going, verification_id: id })} onClose={() => setGoing(null)} />}
+      <p className="flex items-center gap-2 border-t border-line bg-sunken/50 px-4 py-2.5 text-[13px] text-soft"><ScanFace className="size-4 shrink-0" aria-hidden />{device ? 'Scan your face at the hostel’s face device.' : !enabled ? 'Face check-in is not turned on for your hostel yet. Check in and out with the guard.' : registered ? 'Uses a quick face check and your location at the hostel.' : 'Ask the warden to register your face to check in and out from here.'}</p>
+      {going && !camera && <DeviceGate going={going} devices={devices} onClose={() => setGoing(null)} />}
+      {going && camera && <FaceCheckIn title={going === 'out' ? 'Check out with your face' : 'Check in with your face'} failed={going === 'out' ? 'Not checked out' : 'Not checked in'} doing={going === 'out' ? 'check out' : 'check in'} send={(p, id) => api.post('/gate/self', { ...p, direction: going, verification_id: id })} onClose={() => setGoing(null)} />}
     </section>
   );
 }
@@ -71,8 +76,8 @@ export function ClientHome() {
               <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3"><Link to={h.balance > 0 ? '/pay?now=1' : '/pay'} className="inline-flex h-11 items-center gap-2 rounded-lg btn-brand px-5 font-semibold text-on-brand hover:brightness-110">{h.balance > 0 ? 'Pay now' : 'See account'}<ArrowRight className="size-4" aria-hidden /></Link>{h.next_due && h.balance > 0 && <span className={late ? 'font-semibold text-bad' : 'text-side-soft'}>{late ? 'Was due' : 'Due'} on {date(h.next_due.due_date)}</span>}</div>
             </div>
           </section>
-          {!parent && h.gate && <GateCard gate={h.gate} enabled={h.checkin.face} registered={h.checkin.face_registered} />}
-          {h.roll_call && !h.roll_call.status && !parent && h.checkin.app && <CheckIn call={h.roll_call} selfie={h.checkin.selfie} face={h.checkin.face} faceRegistered={h.checkin.face_registered} />}
+          {!parent && h.gate && <GateCard gate={h.gate} enabled={h.checkin.face} registered={h.checkin.face_registered} devices={h.checkin.devices} />}
+          {h.roll_call && !h.roll_call.status && !parent && h.checkin.app && <CheckIn call={h.roll_call} selfie={h.checkin.selfie} face={h.checkin.face} faceRegistered={h.checkin.face_registered} devices={h.checkin.devices} />}
           {h.stay && !h.stay.agreement_at && !parent && <Note tone="warn" title="Please accept the hostel rules" action={<Button as={Link} to="/profile">Read and accept</Button>}>It takes a minute and needs a code sent to your mobile.</Note>}
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">{actions.map((x) => <Action key={x.label} {...x} />)}</div>
           <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">

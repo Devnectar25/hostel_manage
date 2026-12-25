@@ -27,7 +27,11 @@ export function useActions(resource, row, onDone) {
   const actions = meta[resource]?.actions ?? {};
   const finish = (data) => { setOpen(null); if (data?.secret) setSecret(data.secret); if (data?.pass) setPass(data.pass); if (data?.link) navigate(data.link); onDone?.(data); };
   const run = useAct(({ name, data }) => api.post(`/r/${resource}/${row.id}/${name}`, data ?? {}), { onDone: finish });
-  const start = (name) => { const a = actions[name]; if (Object.keys(a.fields ?? {}).length || a.confirm) setOpen(name); else run.mutate({ name }); };
+  const start = (name) => {
+    const a = actions[name]; const known = ACTION_SETUP[`${resource}.${name}`]?.(row, a)?.data; // everything the form would ask is already on the record
+    if (known) run.mutate({ name, data: known }, { onError: (e) => { if (Object.keys(e.fields ?? {}).length) setOpen(name); } });
+    else if (Object.keys(a.fields ?? {}).length || a.confirm) setOpen(name); else run.mutate({ name });
+  };
   const a = open && actions[open]; const setup = open ? ACTION_SETUP[`${resource}.${open}`]?.(row, a) ?? {} : {};
   const dialog = (
     <>

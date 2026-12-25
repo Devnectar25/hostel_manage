@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router-dom';
 import { NotFound } from '../../App.jsx';
+import { ScanNotice } from '../../components/DeviceGate.jsx';
 import { useSession } from '../../lib/session.jsx';
 import { Account } from '../Setup.jsx';
 import { ClientHome, More } from './ClientHome.jsx';
@@ -13,6 +14,6 @@ const PAGES = [
 ];
 
 export default function ClientApp() {
-  const { has } = useSession();
-  return <ClientShell><Routes><Route path="/" element={<ClientHome />} />{PAGES.filter(([, , need]) => !need || has(need)).map(([path, Page]) => <Route key={path} path={path} element={<Page />} />)}<Route path="*" element={<NotFound />} /></Routes></ClientShell>;
+  const { has, me } = useSession();
+  return <ClientShell>{me.portal === 'resident' && <ScanNotice />}<Routes><Route path="/" element={<ClientHome />} />{PAGES.filter(([, , need]) => !need || has(need)).map(([path, Page]) => <Route key={path} path={path} element={<Page />} />)}<Route path="*" element={<NotFound />} /></Routes></ClientShell>;
 }

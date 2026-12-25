@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { CreateDialog, RecordDrawer, formFields, useActions } from '../components/Record.jsx';
 import { FormDialog } from '../components/Form.jsx';
 import { VisitorPass } from '../components/extras.jsx';
+import { GateDevices } from '../components/GateDevices.jsx';
 import { PrintPassDialog } from '../components/Printer.jsx';
 import { Scanner } from '../components/Scanner.jsx';
 import { SearchBox } from '../components/ResourceList.jsx';
@@ -41,7 +42,8 @@ function ScanPanel() {
   }, { quiet: true, onDone: (r) => { setCode(''); setCamera(false); if (r.queued) toast(r.message); else setResult(r); } });
   const go = (c) => scan.mutate(c.trim(), { onError: (e) => { setResult(null); toast(e.message, 'bad'); } });
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
+      <GateDevices />
       <section className="overflow-hidden rounded-3xl border border-line bg-surface shadow-low">
         <div className="relative overflow-hidden bg-[linear-gradient(110deg,color-mix(in_oklab,var(--brand)_16%,var(--surface)),color-mix(in_oklab,var(--brand)_6%,var(--surface)))] px-5 pt-5 pb-8">
           <div className="relative flex items-center gap-3.5">

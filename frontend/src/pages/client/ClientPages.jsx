@@ -199,11 +199,11 @@ export function Feedback() {
 function FaceStatus() {
   const query = useApi('/face/me'); const [ask, setAsk] = useState(false);
   const del = useAct(() => api.del('/face/me'), { onDone: () => setAsk(false) });
-  const d = query.data; if (!d || (!d.enabled && !d.registered)) return null;
+  const d = query.data; if (!d || (!d.enabled && !d.registered && !d.on_device)) return null; const has = d.registered || d.on_device;
   return (
     <Card title="Face check-in">
-      {d.registered ? <p>Your face is registered for check-in since {date(d.registered_at)}. It is kept as an encrypted template, not a photo, and is deleted when you leave.</p> : <p className="text-soft">Your face is not registered. Ask the warden if you want to check in with your face.</p>}
-      {d.registered && <Button className="mt-3" kind="danger" onClick={() => setAsk(true)}>Delete my face data</Button>}
+      {d.on_device ? <p>Your face is registered on the hostel’s face device. It stays on the device and is deleted when you leave.</p> : d.at_device ? <p className="text-soft">Your face is not registered on the hostel’s face device. Ask the warden if you want to check in with your face.</p> : d.registered ? <p>Your face is registered for check-in since {date(d.registered_at)}. It is kept as an encrypted template, not a photo, and is deleted when you leave.</p> : <p className="text-soft">Your face is not registered. Ask the warden if you want to check in with your face.</p>}
+      {has && <Button className="mt-3" kind="danger" onClick={() => setAsk(true)}>Delete my face data</Button>}
       {ask && <Dialog title="Delete your face data?" onClose={() => setAsk(false)} footer={<><Button onClick={() => setAsk(false)}>Keep it</Button><Button kind="danger-solid" busy={del.isPending} onClick={() => del.mutate()}>Delete</Button></>}><p className="text-soft">You will no longer be able to check in with your face. The warden will mark your attendance instead, and can register your face again if you ask.</p></Dialog>}
     </Card>
   );
